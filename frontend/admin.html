@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRtaom — Админ-панель</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="min-h-screen bg-stone-50 text-stone-900 antialiased">
+  <!-- Header -->
+  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-amber-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-stone-900">QRtaom Admin</h1>
+          <p class="text-xs text-stone-500">Заказы, меню и QR-коды столов</p>
+        </div>
+      </div>
+
+      <a
+        href="index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-xs transition hover:bg-stone-100"
+      >
+        <span>Открыть меню гостя</span>
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      </a>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="mx-auto max-w-6xl border-t border-stone-100 px-4 sm:px-6">
+      <nav aria-label="Разделы админ-панели" class="flex gap-2 overflow-x-auto py-2.5">
+        <button
+          type="button"
+          data-tab="orders"
+          class="tab-btn inline-flex shrink-0 items-center gap-2 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition"
+        >
+          <span>Заказы</span>
+          <span id="new-orders-badge" class="hidden rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-stone-950">0</span>
+        </button>
+        <button
+          type="button"
+          data-tab="menu"
+          class="tab-btn inline-flex shrink-0 items-center gap-2 rounded-xl bg-stone-100 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-200"
+        >
+          <span>Меню</span>
+        </button>
+        <button
+          type="button"
+          data-tab="qr"
+          class="tab-btn inline-flex shrink-0 items-center gap-2 rounded-xl bg-stone-100 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-200"
+        >
+          <span>QR-коды</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg"></div>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <!-- TAB 1: ORDERS -->
+    <section id="tab-orders" class="tab-panel space-y-5">
+      <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-stone-900">Входящие заказы</h2>
+            <p id="orders-summary" class="mt-0.5 text-xs text-stone-500">Загрузка заказов...</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700">
+              <input id="auto-refresh-toggle" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-stone-900" />
+              <span>Автообновление (5 сек)</span>
+            </label>
+            <button
+              id="reload-orders-btn"
+              type="button"
+              class="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+            >
+              Обновить
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div id="order-status-filters" class="mt-4 flex flex-wrap gap-2">
+          <button type="button" data-status-filter="Все" class="rounded-full bg-stone-900 px-3.5 py-1 text-xs font-semibold text-white">Все</button>
+          <button type="button" data-status-filter="новый" class="rounded-full bg-stone-100 px-3.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">новый</button>
+          <button type="button" data-status-filter="готовится" class="rounded-full bg-stone-100 px-3.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">готовится</button>
+          <button type="button" data-status-filter="готов" class="rounded-full bg-stone-100 px-3.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">готов</button>
+          <button type="button" data-status-filter="выдан" class="rounded-full bg-stone-100 px-3.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">выдан</button>
+        </div>
+
+        <div id="orders-loading" class="mt-4 space-y-3">
+          <div class="h-28 animate-pulse rounded-xl bg-stone-100"></div>
+          <div class="h-28 animate-pulse rounded-xl bg-stone-100"></div>
+        </div>
+
+        <div id="orders-error" class="mt-4 hidden rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"></div>
+
+        <div id="orders-empty" class="mt-4 hidden rounded-xl border border-dashed border-stone-200 p-8 text-center">
+          <p class="text-sm font-semibold text-stone-700">Заказов пока нет</p>
+          <p class="mt-1 text-xs text-stone-500">Новые заказы от гостей появятся здесь автоматически.</p>
+        </div>
+
+        <div id="orders-list" class="mt-4 hidden grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MENU -->
+    <section id="tab-menu" class="tab-panel hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Add Dish Form -->
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
+          <h2 class="text-base font-bold text-stone-900">Добавить блюдо</h2>
+          <p class="mt-0.5 text-xs text-stone-500">Блюдо сразу появится в гостевом QR-меню.</p>
+
+          <form id="dish-form" class="mt-4 space-y-4">
+            <div>
+              <label for="dish-name" class="block text-xs font-semibold text-stone-700">Название блюда *</label>
+              <input
+                id="dish-name"
+                name="name"
+                type="text"
+                required
+                placeholder="Например, Плов по-самаркандски"
+                class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="dish-category" class="block text-xs font-semibold text-stone-700">Категория *</label>
+                <input
+                  id="dish-category"
+                  name="category"
+                  type="text"
+                  list="category-suggestions"
+                  required
+                  placeholder="Горячие блюда"
+                  class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+                />
+                <datalist id="category-suggestions">
+                  <option value="Закуски"></option>
+                  <option value="Салаты"></option>
+                  <option value="Супы"></option>
+                  <option value="Горячие блюда"></option>
+                  <option value="Выпечка"></option>
+                  <option value="Десерты"></option>
+                  <option value="Напитки"></option>
+                </datalist>
+              </div>
+
+              <div>
+                <label for="dish-price" class="block text-xs font-semibold text-stone-700">Цена *</label>
+                <input
+                  id="dish-price"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                  placeholder="45000"
+                  class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="dish-description" class="block text-xs font-semibold text-stone-700">Описание</label>
+              <textarea
+                id="dish-description"
+                name="description"
+                rows="3"
+                placeholder="Ингредиенты, подача, вес порции..."
+                class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="dish-photo" class="block text-xs font-semibold text-stone-700">Фото блюда</label>
+              <div class="mt-1.5 flex items-center gap-3">
+                <label class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-xs font-medium text-stone-600 transition hover:border-stone-400 hover:bg-stone-100">
+                  <svg class="h-4 w-4 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span id="file-label">Выбрать изображение</span>
+                  <input id="dish-photo" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button
+                  id="clear-photo-btn"
+                  type="button"
+                  class="hidden rounded-xl border border-stone-200 px-3 py-3 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  Сбросить
+                </button>
+              </div>
+              <div id="photo-preview-wrap" class="mt-3 hidden overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                <img id="photo-preview" src="" alt="Предпросмотр" class="h-40 w-full object-cover" />
+              </div>
+            </div>
+
+            <button
+              id="submit-btn"
+              type="submit"
+              class="w-full rounded-xl bg-stone-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Добавить блюдо
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Dishes List -->
+      <div class="lg:col-span-7">
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-stone-900">Текущие блюда</h2>
+              <p id="dishes-summary" class="mt-0.5 text-xs text-stone-500">Загрузка списка...</p>
+            </div>
+            <button
+              id="reload-btn"
+              type="button"
+              class="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+            >
+              Обновить
+            </button>
+          </div>
+
+          <div id="dishes-loading" class="mt-4 space-y-3">
+            <div class="h-20 animate-pulse rounded-xl bg-stone-100"></div>
+            <div class="h-20 animate-pulse rounded-xl bg-stone-100"></div>
+          </div>
+
+          <div id="dishes-error" class="mt-4 hidden rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"></div>
+
+          <div id="dishes-empty" class="mt-4 hidden rounded-xl border border-dashed border-stone-200 p-8 text-center">
+            <p class="text-sm font-semibold text-stone-700">Список блюд пуст</p>
+            <p class="mt-1 text-xs text-stone-500">Добавьте первое блюдо через форму слева.</p>
+          </div>
+
+          <div id="dishes-list" class="mt-4 hidden divide-y divide-stone-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: QR CODES -->
+    <section id="tab-qr" class="tab-panel hidden">
+      <div class="mx-auto max-w-xl rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-stone-900">QR-код для столика</h2>
+            <p class="mt-0.5 text-xs text-stone-500">Укажите номер стола — ссылка автоматически добавит параметр <code class="rounded bg-stone-100 px-1 py-0.5">?table=</code>.</p>
+          </div>
+          <button
+            id="download-qr-btn"
+            type="button"
+            class="shrink-0 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+          >
+            Скачать PNG
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-4">
+          <div>
+            <label for="qr-table-input" class="block text-xs font-semibold text-stone-700">Номер стола</label>
+            <input
+              id="qr-table-input"
+              type="text"
+              placeholder="Например, 5"
+              value="1"
+              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-900"
+            />
+          </div>
+
+          <div>
+            <label for="qr-url-input" class="block text-xs font-semibold text-stone-700">Ссылка в QR-коде (на index.html)</label>
+            <div class="mt-1.5 flex gap-2">
+              <input
+                id="qr-url-input"
+                type="url"
+                class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-800 outline-none focus:border-stone-900"
+              />
+              <button
+                id="refresh-qr-btn"
+                type="button"
+                class="shrink-0 rounded-xl bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-200"
+              >
+                Обновить
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-col items-center rounded-2xl border border-stone-100 bg-stone-50 p-6">
+          <div id="qrcode" class="rounded-xl bg-white p-3 shadow-xs"></div>
+          <p id="qr-table-label" class="mt-3 text-xs font-bold text-stone-800"></p>
+          <p id="qr-caption" class="mt-1 max-w-full truncate text-[11px] text-stone-500"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+    const ORDER_STATUSES = ["новый", "готовится", "готов", "выдан"];
+
+    const state = {
+      activeTab: "orders",
+      orders: [],
+      orderStatusFilter: "Все",
+      autoRefreshEnabled: true,
+    };
+
+    const elements = {
+      tabButtons: document.querySelectorAll(".tab-btn"),
+      tabPanels: document.querySelectorAll(".tab-panel"),
+      newOrdersBadge: document.getElementById("new-orders-badge"),
+      ordersSummary: document.getElementById("orders-summary"),
+      autoRefreshToggle: document.getElementById("auto-refresh-toggle"),
+      reloadOrdersBtn: document.getElementById("reload-orders-btn"),
+      orderStatusFilters: document.getElementById("order-status-filters"),
+      ordersLoading: document.getElementById("orders-loading"),
+      ordersError: document.getElementById("orders-error"),
+      ordersEmpty: document.getElementById("orders-empty"),
+      ordersList: document.getElementById("orders-list"),
+      form: document.getElementById("dish-form"),
+      nameInput: document.getElementById("dish-name"),
+      categoryInput: document.getElementById("dish-category"),
+      priceInput: document.getElementById("dish-price"),
+      descriptionInput: document.getElementById("dish-description"),
+      photoInput: document.getElementById("dish-photo"),
+      fileLabel: document.getElementById("file-label"),
+      clearPhotoBtn: document.getElementById("clear-photo-btn"),
+      photoPreviewWrap: document.getElementById("photo-preview-wrap"),
+      photoPreview: document.getElementById("photo-preview"),
+      submitBtn: document.getElementById("submit-btn"),
+      dishesSummary: document.getElementById("dishes-summary"),
+      reloadBtn: document.getElementById("reload-btn"),
+      dishesLoading: document.getElementById("dishes-loading"),
+      dishesError: document.getElementById("dishes-error"),
+      dishesEmpty: document.getElementById("dishes-empty"),
+      dishesList: document.getElementById("dishes-list"),
+      qrTableInput: document.getElementById("qr-table-input"),
+      qrUrlInput: document.getElementById("qr-url-input"),
+      refreshQrBtn: document.getElementById("refresh-qr-btn"),
+      downloadQrBtn: document.getElementById("download-qr-btn"),
+      qrContainer: document.getElementById("qrcode"),
+      qrTableLabel: document.getElementById("qr-table-label"),
+      qrCaption: document.getElementById("qr-caption"),
+      toast: document.getElementById("toast"),
+    };
+
+    let toastTimer = null;
+    let qrCodeInstance = null;
+    let ordersPollTimer = null;
+
+    function showToast(message, type = "success") {
+      clearTimeout(toastTimer);
+      elements.toast.textContent = message;
+      elements.toast.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${
+        type === "error" ? "bg-rose-600" : "bg-stone-900"
+      }`;
+      elements.toast.classList.remove("hidden");
+      toastTimer = setTimeout(() => {
+        elements.toast.classList.add("hidden");
+      }, 3200);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function resolveImageUrl(imageUrl) {
+      if (!imageUrl) return "";
+      if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://") || imageUrl.startsWith("data:")) {
+        return imageUrl;
+      }
+      const base = API_URL.replace(/\/+$/, "");
+      const path = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
+      return `${base}${path}`;
+    }
+
+    function formatPrice(price) {
+      const numeric = Number(price);
+      if (Number.isNaN(numeric)) return String(price ?? "");
+      return new Intl.NumberFormat("ru-RU", {
+        minimumFractionDigits: numeric % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(numeric);
+    }
+
+    function formatDateTime(isoString) {
+      if (!isoString) return "";
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return isoString;
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      elements.tabButtons.forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = `tab-btn inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+          isActive
+            ? "bg-stone-900 text-white"
+            : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+        }`;
+      });
+      elements.tabPanels.forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+    }
+
+    elements.tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    // ================= ORDERS =================
+    function getStatusBadgeClasses(status) {
+      switch (status) {
+        case "новый":
+          return "bg-amber-100 text-amber-900";
+        case "готовится":
+          return "bg-sky-100 text-sky-900";
+        case "готов":
+          return "bg-emerald-100 text-emerald-900";
+        case "выдан":
+          return "bg-stone-200 text-stone-700";
+        default:
+          return "bg-stone-100 text-stone-700";
+      }
+    }
+
+    function setOrdersView(view) {
+      elements.ordersLoading.classList.toggle("hidden", view !== "loading");
+      elements.ordersError.classList.toggle("hidden", view !== "error");
+      elements.ordersEmpty.classList.toggle("hidden", view !== "empty");
+      elements.ordersList.classList.toggle("hidden", view !== "list");
+    }
+
+    function renderOrderStatusFilters() {
+      elements.orderStatusFilters.querySelectorAll("button[data-status-filter]").forEach((btn) => {
+        const isActive = btn.dataset.statusFilter === state.orderStatusFilter;
+        btn.className = `rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+          isActive
+            ? "bg-stone-900 text-white"
+            : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+        }`;
+      });
+    }
+
+    function renderOrders() {
+      const newCount = state.orders.filter((o) => o.status === "новый").length;
+      if (newCount > 0) {
+        elements.newOrdersBadge.textContent = String(newCount);
+        elements.newOrdersBadge.classList.remove("hidden");
+      } else {
+        elements.newOrdersBadge.classList.add("hidden");
+      }
+
+      const filtered =
+        state.orderStatusFilter === "Все"
+          ? state.orders
+          : state.orders.filter((o) => o.status === state.orderStatusFilter);
+
+      elements.ordersSummary.textContent = `Всего заказов: ${state.orders.length} • Новых: ${newCount}`;
+
+      if (filtered.length === 0) {
+        setOrdersView("empty");
+        return;
+      }
+
+      elements.ordersList.innerHTML = filtered
+        .map((order) => {
+          const itemsMarkup = (order.items || [])
+            .map(
+              (item) => `
+                <li class="flex items-center justify-between gap-2 text-xs text-stone-700">
+                  <span class="truncate">${escapeHtml(item.name)} × ${item.quantity}</span>
+                  <span class="shrink-0 font-semibold text-stone-900">${escapeHtml(formatPrice(Number(item.price) * item.quantity))}</span>
+                </li>
+              `
+            )
+            .join("");
+
+          const statusButtons = ORDER_STATUSES.map((st) => {
+            const active = st === order.status;
+            return `
+              <button
+                type="button"
+                data-order-id="${order.id}"
+                data-next-status="${st}"
+                ${active ? "disabled" : ""}
+                class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  active
+                    ? "bg-stone-900 text-white cursor-default"
+                    : "border border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+                }"
+              >
+                ${escapeHtml(st)}
+              </button>
+            `;
+          }).join("");
+
+          return `
+            <article class="flex flex-col justify-between rounded-2xl border border-stone-200 bg-stone-50/50 p-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-extrabold text-stone-900">Заказ #${order.id}</span>
+                      <span class="rounded-full bg-stone-900 px-2.5 py-0.5 text-[11px] font-semibold text-amber-400">
+                        Стол №${escapeHtml(order.table_number)}
+                      </span>
+                    </div>
+                    <p class="mt-0.5 text-[11px] text-stone-500">${escapeHtml(formatDateTime(order.created_at))}</p>
+                  </div>
+                  <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClasses(order.status)}">
+                    ${escapeHtml(order.status)}
+                  </span>
+                </div>
+
+                <ul class="mt-3 space-y-1.5 border-t border-stone-200/70 pt-3">
+                  ${itemsMarkup}
+                </ul>
+
+                ${
+                  order.comment
+                    ? `<p class="mt-2.5 rounded-xl bg-amber-50/80 px-3 py-2 text-xs text-amber-900"><span class="font-semibold">Комментарий:</span> ${escapeHtml(order.comment)}</p>`
+                    : ""
+                }
+              </div>
+
+              <div class="mt-4 border-t border-stone-200/70 pt-3">
+                <div class="mb-2.5 flex items-center justify-between">
+                  <span class="text-xs text-stone-500">Итого</span>
+                  <span class="text-sm font-extrabold text-stone-900">${escapeHtml(formatPrice(order.total_price))}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${statusButtons}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      elements.ordersList.querySelectorAll("button[data-order-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          updateOrderStatus(Number(btn.dataset.orderId), btn.dataset.nextStatus);
+        });
+      });
+
+      setOrdersView("list");
+    }
+
+    async function loadOrders(silent = false) {
+      if (!silent) {
+        setOrdersView("loading");
+      }
+      try {
+        const response = await fetch(`${API_URL}/orders`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        state.orders = Array.isArray(data) ? data : [];
+        renderOrders();
+      } catch (err) {
+        if (!silent) {
+          elements.ordersSummary.textContent = "Ошибка загрузки";
+          elements.ordersError.textContent = `Не удалось загрузить заказы с ${API_URL}/orders (${err.message}).`;
+          setOrdersView("error");
+        }
+      }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      try {
+        const response = await fetch(`${API_URL}/orders/${orderId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        showToast(`Заказ #${orderId}: статус «${status}»`);
+        await loadOrders(true);
+      } catch (err) {
+        showToast(`Не удалось обновить статус: ${err.message}`, "error");
+      }
+    }
+
+    function startOrdersAutoRefresh() {
+      clearInterval(ordersPollTimer);
+      if (state.autoRefreshEnabled) {
+        ordersPollTimer = setInterval(() => {
+          loadOrders(true);
+        }, 5000);
+      }
+    }
+
+    elements.orderStatusFilters.querySelectorAll("button[data-status-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.orderStatusFilter = btn.dataset.statusFilter || "Все";
+        renderOrderStatusFilters();
+        renderOrders();
+      });
+    });
+
+    elements.autoRefreshToggle.addEventListener("change", (event) => {
+      state.autoRefreshEnabled = event.target.checked;
+      startOrdersAutoRefresh();
+    });
+
+    elements.reloadOrdersBtn.addEventListener("click", () => loadOrders(false));
+
+    // ================= MENU =================
+    function clearSelectedPhoto() {
+      elements.photoInput.value = "";
+      elements.fileLabel.textContent = "Выбрать изображение";
+      elements.photoPreview.src = "";
+      elements.photoPreviewWrap.classList.add("hidden");
+      elements.clearPhotoBtn.classList.add("hidden");
+    }
+
+    elements.photoInput.addEventListener("change", () => {
+      const file = elements.photoInput.files[0];
+      if (!file) {
+        clearSelectedPhoto();
+        return;
+      }
+      elements.fileLabel.textContent = file.name;
+      elements.clearPhotoBtn.classList.remove("hidden");
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        elements.photoPreview.src = e.target.result;
+        elements.photoPreviewWrap.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    elements.clearPhotoBtn.addEventListener("click", clearSelectedPhoto);
+
+    async function uploadPhotoIfSelected() {
+      const file = elements.photoInput.files[0];
+      if (!file) return "";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch(`${API_URL}/upload`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let detail = `Ошибка загрузки фото (HTTP ${response.status})`;
+        try {
+          const errData = await response.json();
+          if (errData.detail) detail = errData.detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+
+      const data = await response.json();
+      return data.image_url || "";
+    }
+
+    elements.form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const name = elements.nameInput.value.trim();
+      const category = elements.categoryInput.value.trim();
+      const price = Number(elements.priceInput.value);
+      const description = elements.descriptionInput.value.trim();
+
+      if (!name || !category || Number.isNaN(price) || price < 0) {
+        showToast("Заполните название, категорию и корректную цену.", "error");
+        return;
+      }
+
+      elements.submitBtn.disabled = true;
+      elements.submitBtn.textContent = "Сохраняем...";
+
+      try {
+        const imageUrl = await uploadPhotoIfSelected();
+
+        const response = await fetch(`${API_URL}/dishes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            category,
+            price,
+            description,
+            image_url: imageUrl,
+          }),
+        });
+
+        if (!response.ok) {
+          let detail = `Ошибка сохранения (HTTP ${response.status})`;
+          try {
+            const errData = await response.json();
+            if (errData.detail) detail = errData.detail;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        elements.form.reset();
+        clearSelectedPhoto();
+        showToast("Блюдо добавлено в меню");
+        await loadDishes();
+      } catch (err) {
+        showToast(err.message || "Не удалось добавить блюдо", "error");
+      } finally {
+        elements.submitBtn.disabled = false;
+        elements.submitBtn.textContent = "Добавить блюдо";
+      }
+    });
+
+    async function deleteDish(dishId, dishName) {
+      if (!confirm(`Удалить блюдо «${dishName}»?`)) return;
+
+      try {
+        const response = await fetch(`${API_URL}/dishes/${dishId}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        showToast("Блюдо удалено");
+        await loadDishes();
+      } catch (err) {
+        showToast(`Не удалось удалить блюдо: ${err.message}`, "error");
+      }
+    }
+
+    function setListView(view) {
+      elements.dishesLoading.classList.toggle("hidden", view !== "loading");
+      elements.dishesError.classList.toggle("hidden", view !== "error");
+      elements.dishesEmpty.classList.toggle("hidden", view !== "empty");
+      elements.dishesList.classList.toggle("hidden", view !== "list");
+    }
+
+    async function loadDishes() {
+      setListView("loading");
+      try {
+        const response = await fetch(`${API_URL}/dishes`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const dishes = await response.json();
+        const items = Array.isArray(dishes) ? dishes : [];
+
+        elements.dishesSummary.textContent = `Всего позиций: ${items.length}`;
+
+        if (items.length === 0) {
+          setListView("empty");
+          return;
+        }
+
+        elements.dishesList.innerHTML = items
+          .map((dish) => {
+            const imgUrl = resolveImageUrl(dish.image_url);
+            const thumb = imgUrl
+              ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(dish.name)}" class="h-16 w-16 shrink-0 rounded-xl object-cover bg-stone-100" />`
+              : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-300">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="m21 15-5-5L5 21" />
+                  </svg>
+                </div>`;
+
+            const statusBadge = dish.is_available
+              ? `<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">В меню</span>`
+              : `<span class="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500">Скрыто</span>`;
+
+            return `
+              <div class="flex items-start justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                <div class="flex min-w-0 items-start gap-3.5">
+                  ${thumb}
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="truncate text-sm font-bold text-stone-900">${escapeHtml(dish.name)}</h3>
+                      <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">${escapeHtml(dish.category)}</span>
+                      ${statusBadge}
+                    </div>
+                    ${
+                      dish.description
+                        ? `<p class="mt-1 line-clamp-2 text-xs text-stone-500">${escapeHtml(dish.description)}</p>`
+                        : ""
+                    }
+                    <p class="mt-1.5 text-sm font-bold text-stone-900">${escapeHtml(formatPrice(dish.price))}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-delete-id="${dish.id}"
+                  data-delete-name="${escapeHtml(dish.name)}"
+                  class="shrink-0 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                >
+                  Удалить
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+
+        elements.dishesList.querySelectorAll("button[data-delete-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            deleteDish(Number(btn.dataset.deleteId), btn.dataset.deleteName || "блюдо");
+          });
+        });
+
+        setListView("list");
+      } catch (err) {
+        elements.dishesSummary.textContent = "Ошибка загрузки";
+        elements.dishesError.textContent = `Не удалось подключиться к ${API_URL}/dishes (${err.message}).`;
+        setListView("error");
+      }
+    }
+
+    elements.reloadBtn.addEventListener("click", loadDishes);
+
+    // ================= QR CODES =================
+    function buildTableMenuUrl(baseUrl, tableNumber) {
+      const raw = (baseUrl || "").trim() || new URL("index.html", window.location.href).href;
+      try {
+        const parsed = new URL(raw);
+        const cleanedTable = (tableNumber || "").trim();
+        if (cleanedTable) {
+          parsed.searchParams.set("table", cleanedTable);
+        } else {
+          parsed.searchParams.delete("table");
+        }
+        return parsed.href;
+      } catch (_) {
+        return raw;
+      }
+    }
+
+    function renderQrCode(targetUrl) {
+      const url = (targetUrl || "").trim();
+      if (!url) return;
+
+      elements.qrContainer.innerHTML = "";
+      if (typeof QRCode === "undefined") {
+        elements.qrContainer.innerHTML = `<p class="text-xs text-rose-600">Не удалось загрузить библиотеку QRCode.</p>`;
+        return;
+      }
+
+      qrCodeInstance = new QRCode(elements.qrContainer, {
+        text: url,
+        width: 192,
+        height: 192,
+        colorDark: "#1c1917",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+
+      const tableNum = elements.qrTableInput.value.trim();
+      elements.qrTableLabel.textContent = tableNum ? `Стол №${tableNum}` : "Общее меню (без номера стола)";
+      elements.qrCaption.textContent = url;
+    }
+
+    function syncQrFromTableInput() {
+      const updatedUrl = buildTableMenuUrl(elements.qrUrlInput.value, elements.qrTableInput.value);
+      elements.qrUrlInput.value = updatedUrl;
+      renderQrCode(updatedUrl);
+    }
+
+    elements.qrTableInput.addEventListener("input", syncQrFromTableInput);
+
+    elements.refreshQrBtn.addEventListener("click", () => {
+      renderQrCode(elements.qrUrlInput.value);
+    });
+
+    elements.downloadQrBtn.addEventListener("click", () => {
+      const canvas = elements.qrContainer.querySelector("canvas");
+      const img = elements.qrContainer.querySelector("img");
+      let dataUrl = "";
+      if (canvas) {
+        dataUrl = canvas.toDataURL("image/png");
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+      if (!dataUrl) {
+        showToast("QR-код ещё не сформирован", "error");
+        return;
+      }
+      const tableNum = elements.qrTableInput.value.trim();
+      const suffix = tableNum ? `-table-${tableNum}` : "";
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `qrtaom-menu${suffix}-qr.png`;
+      link.click();
+    });
+
+    // ================= INIT =================
+    const defaultMenuUrl = buildTableMenuUrl(new URL("index.html", window.location.href).href, elements.qrTableInput.value);
+    elements.qrUrlInput.value = defaultMenuUrl;
+    renderQrCode(defaultMenuUrl);
+
+    switchTab("orders");
+    loadOrders(false);
+    startOrdersAutoRefresh();
+    loadDishes();
+  </script>
+</body>
+</html>

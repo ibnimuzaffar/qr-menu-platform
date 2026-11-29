@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRtaom — Меню</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-50 text-stone-900 antialiased selection:bg-amber-100 selection:text-amber-900">
+  <div class="mx-auto flex min-h-screen max-w-3xl flex-col bg-stone-50 pb-24">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
+      <div class="px-4 pb-3 pt-4 sm:px-6">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-amber-400 shadow-sm">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                <path d="M7 2v20" />
+                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight text-stone-900 leading-tight">QRtaom</h1>
+              <p class="text-xs text-stone-500">Цифровое меню ресторана</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="table-badge" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900"></span>
+            <span id="dish-count" class="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600">
+              Загрузка...
+            </span>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div class="relative mt-3">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Поиск блюда..."
+            class="w-full rounded-xl border border-stone-200 bg-stone-100/70 py-2.5 pl-10 pr-4 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:bg-white"
+          />
+        </div>
+      </div>
+
+      <!-- Category Pills -->
+      <nav aria-label="Категории блюд" class="border-t border-stone-100 px-4 py-2.5 sm:px-6">
+        <div id="category-filters" class="no-scrollbar flex items-center gap-2 overflow-x-auto">
+          <button
+            type="button"
+            data-category="Все"
+            class="shrink-0 rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white transition"
+          >
+            Все
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 py-5 sm:px-6">
+      <!-- Order Success Banner -->
+      <div id="order-success-banner" class="mb-4 hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 shadow-xs">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold">Заказ #<span id="success-order-id"></span> принят!</p>
+            <p class="mt-0.5 text-xs text-emerald-800">
+              Стол <span id="success-order-table" class="font-semibold"></span> • Статус: <span class="font-semibold">новый</span>
+            </p>
+          </div>
+          <button id="close-success-banner" type="button" class="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100" aria-label="Закрыть уведомление">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loading-state" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-3">
+          <div class="h-44 w-full rounded-xl bg-stone-200"></div>
+          <div class="mt-3 h-4 w-2/3 rounded bg-stone-200"></div>
+          <div class="mt-2 h-3 w-full rounded bg-stone-100"></div>
+          <div class="mt-4 h-5 w-1/3 rounded bg-stone-200"></div>
+        </div>
+        <div class="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-3">
+          <div class="h-44 w-full rounded-xl bg-stone-200"></div>
+          <div class="mt-3 h-4 w-1/2 rounded bg-stone-200"></div>
+          <div class="mt-2 h-3 w-4/5 rounded bg-stone-100"></div>
+          <div class="mt-4 h-5 w-1/4 rounded bg-stone-200"></div>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div id="error-state" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+        <p class="text-sm font-semibold text-rose-900">Не удалось загрузить меню</p>
+        <p id="error-message" class="mt-1 text-xs text-rose-700"></p>
+        <button
+          id="retry-btn"
+          type="button"
+          class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800"
+        >
+          Повторить
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9" />
+            <path d="M12 7v5l3 3" />
+          </svg>
+        </div>
+        <h2 class="mt-3 text-base font-semibold text-stone-900">Блюда не найдены</h2>
+        <p id="empty-subtitle" class="mt-1 text-sm text-stone-500">В меню пока нет доступных позиций.</p>
+      </div>
+
+      <!-- Menu Grid -->
+      <div id="menu-grid" class="hidden grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-stone-200/70 px-4 py-5 text-center text-xs text-stone-400 sm:px-6">
+      <span>QRtaom — быстрое QR-меню</span>
+      <span class="mx-1.5">•</span>
+      <a href="admin.html" class="font-medium text-stone-500 underline decoration-stone-300 underline-offset-2 hover:text-stone-800">
+        Панель владельца
+      </a>
+    </footer>
+  </div>
+
+  <!-- Bottom Cart Bar -->
+  <div id="cart-bar" class="fixed inset-x-0 bottom-0 z-30 hidden border-t border-stone-200/80 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md">
+    <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-stone-500">
+          В корзине: <span id="cart-bar-count" class="font-semibold text-stone-900">0</span>
+        </p>
+        <p id="cart-bar-total" class="text-base font-extrabold text-stone-900">0</p>
+      </div>
+      <button
+        id="open-cart-btn"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-2xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.99]"
+      >
+        <span>Оформить заказ</span>
+        <svg class="h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12h14M13 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dish Detail Modal -->
+  <div
+    id="dish-modal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div class="relative aspect-[4/3] w-full bg-stone-100">
+        <img id="modal-image" src="" alt="" class="h-full w-full object-cover hidden" />
+        <div id="modal-placeholder" class="flex h-full w-full items-center justify-center text-stone-300">
+          <svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+        </div>
+        <button
+          id="modal-close"
+          type="button"
+          aria-label="Закрыть"
+          class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-sm backdrop-blur transition hover:bg-white"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 sm:p-6">
+        <span id="modal-category" class="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"></span>
+        <div class="mt-2 flex items-start justify-between gap-3">
+          <h2 id="modal-title" class="text-xl font-bold text-stone-900"></h2>
+          <span id="modal-price" class="shrink-0 text-lg font-bold text-stone-900"></span>
+        </div>
+        <p id="modal-description" class="mt-2.5 text-sm leading-relaxed text-stone-600"></p>
+        <div id="modal-cart-action" class="mt-5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart / Checkout Modal -->
+  <div
+    id="cart-modal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cart-modal-title"
+  >
+    <div class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+        <div>
+          <h2 id="cart-modal-title" class="text-lg font-bold text-stone-900">Ваш заказ</h2>
+          <p class="text-xs text-stone-500">Проверьте позиции перед отправкой на кухню</p>
+        </div>
+        <button
+          id="cart-modal-close"
+          type="button"
+          aria-label="Закрыть корзину"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition hover:bg-stone-200"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-4">
+        <div id="cart-items-list" class="divide-y divide-stone-100"></div>
+
+        <form id="order-form" class="mt-5 space-y-4 border-t border-stone-100 pt-4">
+          <div>
+            <label for="order-table-input" class="block text-xs font-semibold text-stone-700">Номер стола *</label>
+            <input
+              id="order-table-input"
+              type="text"
+              required
+              maxlength="50"
+              placeholder="Например, 5"
+              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+            />
+          </div>
+
+          <div>
+            <label for="order-comment-input" class="block text-xs font-semibold text-stone-700">Комментарий к заказу</label>
+            <textarea
+              id="order-comment-input"
+              rows="2"
+              placeholder="Без лука, приборы на двоих..."
+              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+            ></textarea>
+          </div>
+
+          <div id="order-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-sm font-medium text-stone-600">Итого</span>
+            <span id="cart-modal-total" class="text-lg font-extrabold text-stone-900">0</span>
+          </div>
+
+          <button
+            id="submit-order-btn"
+            type="submit"
+            class="w-full rounded-2xl bg-stone-900 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Отправить заказ
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialTable = (urlParams.get("table") || "").trim();
+
+    const state = {
+      dishes: [],
+      selectedCategory: "Все",
+      searchQuery: "",
+      tableNumber: initialTable,
+      cart: {}, // { [dishId]: { dish, quantity } }
+      activeModalDishId: null,
+    };
+
+    const elements = {
+      tableBadge: document.getElementById("table-badge"),
+      dishCount: document.getElementById("dish-count"),
+      searchInput: document.getElementById("search-input"),
+      categoryFilters: document.getElementById("category-filters"),
+      orderSuccessBanner: document.getElementById("order-success-banner"),
+      successOrderId: document.getElementById("success-order-id"),
+      successOrderTable: document.getElementById("success-order-table"),
+      closeSuccessBanner: document.getElementById("close-success-banner"),
+      loadingState: document.getElementById("loading-state"),
+      errorState: document.getElementById("error-state"),
+      errorMessage: document.getElementById("error-message"),
+      retryBtn: document.getElementById("retry-btn"),
+      emptyState: document.getElementById("empty-state"),
+      emptySubtitle: document.getElementById("empty-subtitle"),
+      menuGrid: document.getElementById("menu-grid"),
+      modal: document.getElementById("dish-modal"),
+      modalImage: document.getElementById("modal-image"),
+      modalPlaceholder: document.getElementById("modal-placeholder"),
+      modalCategory: document.getElementById("modal-category"),
+      modalTitle: document.getElementById("modal-title"),
+      modalPrice: document.getElementById("modal-price"),
+      modalDescription: document.getElementById("modal-description"),
+      modalCartAction: document.getElementById("modal-cart-action"),
+      modalClose: document.getElementById("modal-close"),
+      cartBar: document.getElementById("cart-bar"),
+      cartBarCount: document.getElementById("cart-bar-count"),
+      cartBarTotal: document.getElementById("cart-bar-total"),
+      openCartBtn: document.getElementById("open-cart-btn"),
+      cartModal: document.getElementById("cart-modal"),
+      cartModalClose: document.getElementById("cart-modal-close"),
+      cartItemsList: document.getElementById("cart-items-list"),
+      cartModalTotal: document.getElementById("cart-modal-total"),
+      orderForm: document.getElementById("order-form"),
+      orderTableInput: document.getElementById("order-table-input"),
+      orderCommentInput: document.getElementById("order-comment-input"),
+      orderError: document.getElementById("order-error"),
+      submitOrderBtn: document.getElementById("submit-order-btn"),
+    };
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function resolveImageUrl(imageUrl) {
+      if (!imageUrl) return "";
+      if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://") || imageUrl.startsWith("data:")) {
+        return imageUrl;
+      }
+      const base = API_URL.replace(/\/+$/, "");
+      const path = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
+      return `${base}${path}`;
+    }
+
+    function formatPrice(price) {
+      const numeric = Number(price);
+      if (Number.isNaN(numeric)) return String(price ?? "");
+      return new Intl.NumberFormat("ru-RU", {
+        minimumFractionDigits: numeric % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(numeric);
+    }
+
+    function pluralizeItems(count) {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} позиция`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} позиции`;
+      return `${count} позиций`;
+    }
+
+    function updateTableBadge() {
+      if (state.tableNumber) {
+        elements.tableBadge.textContent = `Стол №${state.tableNumber}`;
+        elements.tableBadge.classList.remove("hidden");
+        elements.orderTableInput.value = state.tableNumber;
+      } else {
+        elements.tableBadge.classList.add("hidden");
+      }
+    }
+
+    function getCartSummary() {
+      const entries = Object.values(state.cart);
+      let count = 0;
+      let total = 0;
+      for (const entry of entries) {
+        count += entry.quantity;
+        total += Number(entry.dish.price) * entry.quantity;
+      }
+      return { entries, count, total: Math.round(total * 100) / 100 };
+    }
+
+    function getDishQuantity(dishId) {
+      return state.cart[dishId]?.quantity || 0;
+    }
+
+    function updateCartQuantity(dishId, delta) {
+      const dish = state.dishes.find((d) => d.id === dishId) || state.cart[dishId]?.dish;
+      if (!dish) return;
+
+      const currentQty = getDishQuantity(dishId);
+      const nextQty = currentQty + delta;
+
+      if (nextQty <= 0) {
+        delete state.cart[dishId];
+      } else {
+        state.cart[dishId] = { dish, quantity: nextQty };
+      }
+
+      renderDishes();
+      renderCartBar();
+      if (state.activeModalDishId === dishId && !elements.modal.classList.contains("hidden")) {
+        renderModalCartAction(dish);
+      }
+      if (!elements.cartModal.classList.contains("hidden")) {
+        renderCartModal();
+      }
+    }
+
+    function renderCartControlHtml(dishId, fullWidth = false) {
+      const qty = getDishQuantity(dishId);
+      if (qty <= 0) {
+        return `
+          <button
+            type="button"
+            data-cart-add="${dishId}"
+            class="${fullWidth ? "w-full py-3 text-sm" : "px-3.5 py-2 text-xs"} rounded-xl bg-stone-900 font-semibold text-white transition hover:bg-stone-800 active:scale-[0.98]"
+          >
+            + В корзину
+          </button>
+        `;
+      }
+      return `
+        <div class="${fullWidth ? "w-full justify-between px-3 py-2" : "gap-2 px-1.5 py-1"} inline-flex items-center rounded-xl bg-stone-100">
+          <button
+            type="button"
+            data-cart-dec="${dishId}"
+            aria-label="Уменьшить количество"
+            class="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-bold text-stone-800 shadow-xs transition hover:bg-stone-200"
+          >
+            −
+          </button>
+          <span class="min-w-[1.5rem] text-center text-xs font-bold text-stone-900">${qty}</span>
+          <button
+            type="button"
+            data-cart-inc="${dishId}"
+            aria-label="Увеличить количество"
+            class="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-sm font-bold text-white shadow-xs transition hover:bg-stone-800"
+          >
+            +
+          </button>
+        </div>
+      `;
+    }
+
+    function bindCartButtons(container) {
+      container.querySelectorAll("[data-cart-add]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          updateCartQuantity(Number(btn.dataset.cartAdd), 1);
+        });
+      });
+      container.querySelectorAll("[data-cart-inc]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          updateCartQuantity(Number(btn.dataset.cartInc), 1);
+        });
+      });
+      container.querySelectorAll("[data-cart-dec]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          updateCartQuantity(Number(btn.dataset.cartDec), -1);
+        });
+      });
+    }
+
+    function renderCartBar() {
+      const { count, total } = getCartSummary();
+      if (count <= 0) {
+        elements.cartBar.classList.add("hidden");
+        return;
+      }
+      elements.cartBarCount.textContent = pluralizeItems(count);
+      elements.cartBarTotal.textContent = formatPrice(total);
+      elements.cartBar.classList.remove("hidden");
+    }
+
+    function renderModalCartAction(dish) {
+      elements.modalCartAction.innerHTML = renderCartControlHtml(dish.id, true);
+      bindCartButtons(elements.modalCartAction);
+    }
+
+    function renderCartModal() {
+      const { entries, total } = getCartSummary();
+      if (entries.length === 0) {
+        closeCartModal();
+        return;
+      }
+
+      elements.cartItemsList.innerHTML = entries
+        .map(({ dish, quantity }) => {
+          const subtotal = Number(dish.price) * quantity;
+          return `
+            <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-bold text-stone-900">${escapeHtml(dish.name)}</p>
+                <p class="mt-0.5 text-xs text-stone-500">${escapeHtml(formatPrice(dish.price))} × ${quantity} = <span class="font-semibold text-stone-800">${escapeHtml(formatPrice(subtotal))}</span></p>
+              </div>
+              <div class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-stone-100 p-1">
+                <button
+                  type="button"
+                  data-cart-dec="${dish.id}"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-bold text-stone-800 shadow-xs hover:bg-stone-200"
+                >
+                  −
+                </button>
+                <span class="min-w-[1.25rem] text-center text-xs font-bold text-stone-900">${quantity}</span>
+                <button
+                  type="button"
+                  data-cart-inc="${dish.id}"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-sm font-bold text-white shadow-xs hover:bg-stone-800"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      bindCartButtons(elements.cartItemsList);
+      elements.cartModalTotal.textContent = formatPrice(total);
+    }
+
+    function openCartModal() {
+      const { count } = getCartSummary();
+      if (count <= 0) return;
+      elements.orderError.classList.add("hidden");
+      if (state.tableNumber && !elements.orderTableInput.value.trim()) {
+        elements.orderTableInput.value = state.tableNumber;
+      }
+      renderCartModal();
+      elements.cartModal.classList.remove("hidden");
+      elements.cartModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeCartModal() {
+      elements.cartModal.classList.add("hidden");
+      elements.cartModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function setViewState(view) {
+      elements.loadingState.classList.toggle("hidden", view !== "loading");
+      elements.errorState.classList.toggle("hidden", view !== "error");
+      elements.emptyState.classList.toggle("hidden", view !== "empty");
+      elements.menuGrid.classList.toggle("hidden", view !== "grid");
+    }
+
+    function renderCategoryFilters() {
+      const categories = ["Все", ...new Set(state.dishes.map((d) => d.category).filter(Boolean))];
+      if (!categories.includes(state.selectedCategory)) {
+        state.selectedCategory = "Все";
+      }
+
+      elements.categoryFilters.innerHTML = categories
+        .map((cat) => {
+          const isActive = cat === state.selectedCategory;
+          const activeClasses = isActive
+            ? "bg-stone-900 text-white shadow-xs"
+            : "bg-stone-100 text-stone-700 hover:bg-stone-200/80";
+          return `
+            <button
+              type="button"
+              data-category="${escapeHtml(cat)}"
+              class="shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${activeClasses}"
+            >
+              ${escapeHtml(cat)}
+            </button>
+          `;
+        })
+        .join("");
+
+      elements.categoryFilters.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedCategory = btn.dataset.category || "Все";
+          renderCategoryFilters();
+          renderDishes();
+        });
+      });
+    }
+
+    function getFilteredDishes() {
+      const query = state.searchQuery.trim().toLowerCase();
+      return state.dishes.filter((dish) => {
+        const matchesCategory =
+          state.selectedCategory === "Все" || dish.category === state.selectedCategory;
+        if (!matchesCategory) return false;
+        if (!query) return true;
+        return (
+          (dish.name || "").toLowerCase().includes(query) ||
+          (dish.description || "").toLowerCase().includes(query) ||
+          (dish.category || "").toLowerCase().includes(query)
+        );
+      });
+    }
+
+    function openDishModal(dish) {
+      state.activeModalDishId = dish.id;
+      const imgUrl = resolveImageUrl(dish.image_url);
+      if (imgUrl) {
+        elements.modalImage.src = imgUrl;
+        elements.modalImage.alt = dish.name || "";
+        elements.modalImage.classList.remove("hidden");
+        elements.modalPlaceholder.classList.add("hidden");
+      } else {
+        elements.modalImage.classList.add("hidden");
+        elements.modalPlaceholder.classList.remove("hidden");
+      }
+
+      elements.modalCategory.textContent = dish.category || "Меню";
+      elements.modalTitle.textContent = dish.name || "";
+      elements.modalPrice.textContent = formatPrice(dish.price);
+      elements.modalDescription.textContent = dish.description || "Описание не указано.";
+      renderModalCartAction(dish);
+
+      elements.modal.classList.remove("hidden");
+      elements.modal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeDishModal() {
+      state.activeModalDishId = null;
+      elements.modal.classList.add("hidden");
+      elements.modal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function renderDishes() {
+      const filtered = getFilteredDishes();
+      elements.dishCount.textContent = `${filtered.length} блюд`;
+
+      if (filtered.length === 0) {
+        elements.emptySubtitle.textContent =
+          state.dishes.length === 0
+            ? "В меню пока нет доступных позиций."
+            : "Попробуйте выбрать другую категорию или изменить поиск.";
+        setViewState("empty");
+        return;
+      }
+
+      elements.menuGrid.innerHTML = filtered
+        .map((dish) => {
+          const imgUrl = resolveImageUrl(dish.image_url);
+          const imageMarkup = imgUrl
+            ? `<img
+                src="${escapeHtml(imgUrl)}"
+                alt="${escapeHtml(dish.name)}"
+                loading="lazy"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              />
+              <div class="hidden h-full w-full items-center justify-center bg-stone-100 text-stone-300 flex">
+                <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              </div>`
+            : `<div class="flex h-full w-full items-center justify-center bg-stone-100 text-stone-300">
+                <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              </div>`;
+
+          return `
+            <article
+              data-dish-id="${dish.id}"
+              class="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div class="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
+                ${imageMarkup}
+                <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700 backdrop-blur-xs">
+                  ${escapeHtml(dish.category)}
+                </span>
+              </div>
+              <div class="flex flex-1 flex-col justify-between p-4">
+                <div>
+                  <h2 class="text-base font-bold text-stone-900 leading-snug">
+                    ${escapeHtml(dish.name)}
+                  </h2>
+                  ${
+                    dish.description
+                      ? `<p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-stone-500">${escapeHtml(dish.description)}</p>`
+                      : ""
+                  }
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                  <span class="text-base font-extrabold tracking-tight text-stone-900">
+                    ${escapeHtml(formatPrice(dish.price))}
+                  </span>
+                  ${renderCartControlHtml(dish.id)}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      elements.menuGrid.querySelectorAll("article[data-dish-id]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const id = Number(card.dataset.dishId);
+          const dish = state.dishes.find((d) => d.id === id);
+          if (dish) openDishModal(dish);
+        });
+      });
+
+      bindCartButtons(elements.menuGrid);
+      setViewState("grid");
+    }
+
+    async function loadMenu() {
+      setViewState("loading");
+      elements.dishCount.textContent = "Загрузка...";
+      try {
+        const response = await fetch(`${API_URL}/menu`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        state.dishes = Array.isArray(data) ? data : [];
+        renderCategoryFilters();
+        renderDishes();
+      } catch (err) {
+        elements.dishCount.textContent = "Ошибка";
+        elements.errorMessage.textContent = `Проверьте, что сервер запущен по адресу ${API_URL} (${err.message}).`;
+        setViewState("error");
+      }
+    }
+
+    elements.orderForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      elements.orderError.classList.add("hidden");
+
+      const tableNumber = elements.orderTableInput.value.trim();
+      const comment = elements.orderCommentInput.value.trim();
+      const { entries, total } = getCartSummary();
+
+      if (!tableNumber) {
+        elements.orderError.textContent = "Укажите номер стола.";
+        elements.orderError.classList.remove("hidden");
+        return;
+      }
+
+      if (entries.length === 0) {
+        elements.orderError.textContent = "Корзина пуста.";
+        elements.orderError.classList.remove("hidden");
+        return;
+      }
+
+      elements.submitOrderBtn.disabled = true;
+      elements.submitOrderBtn.textContent = "Отправляем заказ...";
+
+      try {
+        const payload = {
+          table_number: tableNumber,
+          items: entries.map(({ dish, quantity }) => ({
+            dish_id: dish.id,
+            name: dish.name,
+            price: Number(dish.price),
+            quantity,
+          })),
+          comment,
+          total_price: total,
+        };
+
+        const response = await fetch(`${API_URL}/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          let detail = `Ошибка оформления заказа (HTTP ${response.status})`;
+          try {
+            const errData = await response.json();
+            if (errData.detail) detail = errData.detail;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        const createdOrder = await response.json();
+        state.cart = {};
+        state.tableNumber = tableNumber;
+        updateTableBadge();
+        elements.orderCommentInput.value = "";
+        closeCartModal();
+        renderDishes();
+        renderCartBar();
+
+        elements.successOrderId.textContent = createdOrder.id ?? "";
+        elements.successOrderTable.textContent = createdOrder.table_number ?? tableNumber;
+        elements.orderSuccessBanner.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        elements.orderError.textContent = err.message || "Не удалось отправить заказ.";
+        elements.orderError.classList.remove("hidden");
+      } finally {
+        elements.submitOrderBtn.disabled = false;
+        elements.submitOrderBtn.textContent = "Отправить заказ";
+      }
+    });
+
+    elements.searchInput.addEventListener("input", (event) => {
+      state.searchQuery = event.target.value || "";
+      renderDishes();
+    });
+
+    elements.closeSuccessBanner.addEventListener("click", () => {
+      elements.orderSuccessBanner.classList.add("hidden");
+    });
+
+    elements.retryBtn.addEventListener("click", loadMenu);
+    elements.openCartBtn.addEventListener("click", openCartModal);
+    elements.cartModalClose.addEventListener("click", closeCartModal);
+    elements.cartModal.addEventListener("click", (event) => {
+      if (event.target === elements.cartModal) closeCartModal();
+    });
+
+    elements.modalClose.addEventListener("click", closeDishModal);
+    elements.modal.addEventListener("click", (event) => {
+      if (event.target === elements.modal) closeDishModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if (!elements.cartModal.classList.contains("hidden")) {
+          closeCartModal();
+        } else if (!elements.modal.classList.contains("hidden")) {
+          closeDishModal();
+        }
+      }
+    });
+
+    updateTableBadge();
+    renderCartBar();
+    loadMenu();
+  </script>
+</body>
+</html>

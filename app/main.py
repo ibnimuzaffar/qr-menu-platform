@@ -1,0 +1,230 @@
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
+
+from app.database import BASE_DIR, Base, SessionLocal, engine, get_db
+from app.models import Dish, Order
+from app.seed import seed_dishes
+from app.schemas import (
+    DishCreate,
+    DishResponse,
+    OrderCreate,
+    OrderResponse,
+    OrderStatusUpdate,
+    UploadResponse,
+)
+
+UPLOAD_DIR = BASE_DIR / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+CONTENT_TYPE_TO_EXT = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/avif": ".avif",
+}
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_dishes(db)
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(title="QRtaom API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+
+
+@app.get("/")
+def health_check():
+    return {"status": "ok", "service": "QRtaom API"}
+
+
+@app.get("/menu", response_model=list[DishResponse])
+def get_menu(db: Session = Depends(get_db)):
+    return (
+        db.query(Dish)
+        .filter(Dish.is_available.is_(True))
+        .order_by(Dish.id.desc())
+        .all()
+    )
+
+
+@app.get("/dishes", response_model=list[DishResponse])
+def get_dishes(db: Session = Depends(get_db)):
+    return db.query(Dish).order_by(Dish.id.desc()).all()
+
+
+@app.post("/dishes", response_model=DishResponse, status_code=status.HTTP_201_CREATED)
+def create_dish(payload: DishCreate, db: Session = Depends(get_db)):
+    dish = Dish(
+        name=payload.name,
+        category=payload.category,
+        price=payload.price,
+        description=payload.description or "",
+        image_url=payload.image_url or "",
+        is_available=payload.is_available,
+    )
+    db.add(dish)
+    db.commit()
+    db.refresh(dish)
+    return dish
+
+
+@app.post("/upload", response_model=UploadResponse)
+async def upload_image(file: UploadFile = File(...)):
+    original_name = Path(file.filename or "").name
+    ext = Path(original_name).suffix.lower()
+    content_type = (file.content_type or "").lower()
+
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        ext = CONTENT_TYPE_TO_EXT.get(content_type, "")
+
+    if not ext or (content_type and not content_type.startswith("image/")):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only image files (.jpg, .jpeg, .png, .webp, .gif, .avif) are supported.",
+        )
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Image size must not exceed 10 MB.",
+        )
+
+    filename = f"{uuid4().hex}{ext}"
+    destination = UPLOAD_DIR / filename
+    destination.write_bytes(content)
+
+    return UploadResponse(image_url=f"/uploads/{filename}")
+
+
+@app.delete("/dishes/{dish_id}")
+def delete_dish(dish_id: int, db: Session = Depends(get_db)):
+    dish = db.query(Dish).filter(Dish.id == dish_id).first()
+    if dish is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Dish not found",
+        )
+
+    image_url = dish.image_url
+    db.delete(dish)
+    db.commit()
+
+    if image_url.startswith("/uploads/"):
+        filename = Path(image_url).name
+        still_used = db.query(Dish).filter(Dish.image_url == image_url).first()
+        if not still_used:
+            file_path = UPLOAD_DIR / filename
+            if file_path.is_file():
+                file_path.unlink(missing_ok=True)
+
+    return {"detail": "Dish deleted", "id": dish_id}
+
+
+@app.post("/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
+def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
+    dish_ids = {item.dish_id for item in payload.items}
+    dishes_by_id = {
+        dish.id: dish
+        for dish in db.query(Dish).filter(Dish.id.in_(dish_ids)).all()
+    }
+
+    normalized_items = []
+    total_price = 0.0
+
+    for item in payload.items:
+        dish = dishes_by_id.get(item.dish_id)
+        if dish is not None:
+            item_name = dish.name
+            item_price = float(dish.price)
+        else:
+            item_name = item.name.strip()
+            item_price = float(item.price)
+            if not item_name:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Блюдо с id={item.dish_id} не найдено",
+                )
+
+        normalized_items.append(
+            {
+                "dish_id": item.dish_id,
+                "name": item_name,
+                "price": item_price,
+                "quantity": item.quantity,
+            }
+        )
+        total_price += item_price * item.quantity
+
+    order = Order(
+        table_number=payload.table_number,
+        items=json.dumps(normalized_items, ensure_ascii=False),
+        total_price=round(total_price, 2),
+        comment=payload.comment or "",
+        status="новый",
+    )
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+@app.get("/orders", response_model=list[OrderResponse])
+def get_orders(db: Session = Depends(get_db)):
+    return (
+        db.query(Order)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .all()
+    )
+
+
+@app.patch("/orders/{order_id}", response_model=OrderResponse)
+def update_order_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Заказ не найден",
+        )
+
+    order.status = payload.status
+    db.commit()
+    db.refresh(order)
+    return order
