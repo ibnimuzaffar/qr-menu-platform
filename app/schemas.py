@@ -9,6 +9,32 @@ ORDER_STATUSES = ("новый", "готовится", "готов", "выдан"
 OrderStatus = Literal["новый", "готовится", "готов", "выдан"]
 
 
+class CafeInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+
+
+class AdminLoginRequest(BaseModel):
+    login: str = Field(..., min_length=1, max_length=100)
+    password: str = Field(..., min_length=1, max_length=200)
+
+    @field_validator("login")
+    @classmethod
+    def strip_login(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Логин обязателен")
+        return cleaned
+
+
+class AdminLoginResponse(BaseModel):
+    token: str
+    cafe: CafeInfo
+
+
 class DishCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     category: str = Field(..., min_length=1, max_length=100)
@@ -37,12 +63,18 @@ class DishResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cafe_id: int
     name: str
     category: str
     price: float
     description: str
     image_url: str
     is_available: bool
+
+
+class CafeMenuResponse(BaseModel):
+    cafe: CafeInfo
+    dishes: list[DishResponse]
 
 
 class UploadResponse(BaseModel):
@@ -88,6 +120,7 @@ class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cafe_id: int
     table_number: str
     items: list[OrderItem]
     total_price: float

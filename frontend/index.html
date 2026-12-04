@@ -30,8 +30,8 @@
               </svg>
             </div>
             <div>
-              <h1 class="text-lg font-bold tracking-tight text-stone-900 leading-tight">QRtaom</h1>
-              <p class="text-xs text-stone-500">Цифровое меню ресторана</p>
+              <h1 id="cafe-name" class="text-lg font-bold tracking-tight text-stone-900 leading-tight">QRtaom</h1>
+              <p class="text-xs text-stone-500">Цифровое меню • QRtaom</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -283,9 +283,11 @@
     const API_URL = "http://127.0.0.1:8000";
 
     const urlParams = new URLSearchParams(window.location.search);
+    const cafeSlug = (urlParams.get("cafe") || "rahmatchon").trim() || "rahmatchon";
     const initialTable = (urlParams.get("table") || "").trim();
 
     const state = {
+      cafe: null,
       dishes: [],
       selectedCategory: "Все",
       searchQuery: "",
@@ -295,6 +297,7 @@
     };
 
     const elements = {
+      cafeName: document.getElementById("cafe-name"),
       tableBadge: document.getElementById("table-badge"),
       dishCount: document.getElementById("dish-count"),
       searchInput: document.getElementById("search-input"),
@@ -724,17 +727,27 @@
       setViewState("loading");
       elements.dishCount.textContent = "Загрузка...";
       try {
-        const response = await fetch(`${API_URL}/menu`);
+        const response = await fetch(`${API_URL}/api/c/${encodeURIComponent(cafeSlug)}/menu`);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          let detail = `HTTP ${response.status}`;
+          try {
+            const errData = await response.json();
+            if (errData.detail) detail = errData.detail;
+          } catch (_) {}
+          throw new Error(detail);
         }
         const data = await response.json();
-        state.dishes = Array.isArray(data) ? data : [];
+        state.cafe = data.cafe || null;
+        if (state.cafe && state.cafe.name) {
+          elements.cafeName.textContent = state.cafe.name;
+          document.title = `${state.cafe.name} — Меню`;
+        }
+        state.dishes = Array.isArray(data.dishes) ? data.dishes : [];
         renderCategoryFilters();
         renderDishes();
       } catch (err) {
         elements.dishCount.textContent = "Ошибка";
-        elements.errorMessage.textContent = `Проверьте, что сервер запущен по адресу ${API_URL} (${err.message}).`;
+        elements.errorMessage.textContent = `Не удалось загрузить меню для «${cafeSlug}» (${err.message}).`;
         setViewState("error");
       }
     }
@@ -775,7 +788,7 @@
           total_price: total,
         };
 
-        const response = await fetch(`${API_URL}/orders`, {
+        const response = await fetch(`${API_URL}/api/c/${encodeURIComponent(cafeSlug)}/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

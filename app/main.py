@@ -8,10 +8,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
+from app.auth import create_access_token, get_current_cafe, verify_password
 from app.database import BASE_DIR, Base, SessionLocal, engine, get_db
-from app.models import Dish, Order
-from app.seed import seed_dishes
+from app.models import Cafe, Dish, Order
+from app.seed import seed_initial_data
 from app.schemas import (
+    AdminLoginRequest,
+    AdminLoginResponse,
+    CafeInfo,
+    CafeMenuResponse,
     DishCreate,
     DishResponse,
     OrderCreate,
@@ -41,7 +46,7 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        seed_dishes(db)
+        seed_initial_data(db)
     finally:
         db.close()
     yield
@@ -60,29 +65,73 @@ app.add_middleware(
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 
+def _get_cafe_by_slug(slug: str, db: Session) -> Cafe:
+    cafe = db.query(Cafe).filter(Cafe.slug == slug).first()
+    if cafe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Кафе не найдено",
+        )
+    return cafe
+
+
 @app.get("/")
 def health_check():
     return {"status": "ok", "service": "QRtaom API"}
 
 
-@app.get("/menu", response_model=list[DishResponse])
-def get_menu(db: Session = Depends(get_db)):
+@app.post("/api/admin/login", response_model=AdminLoginResponse)
+def admin_login(payload: AdminLoginRequest, db: Session = Depends(get_db)):
+    cafe = db.query(Cafe).filter(Cafe.admin_login == payload.login).first()
+    if cafe is None or not verify_password(payload.password, cafe.admin_password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Неверный логин или пароль",
+        )
+
+    token = create_access_token(cafe.id, cafe.slug)
+    return AdminLoginResponse(
+        token=token,
+        cafe=CafeInfo.model_validate(cafe),
+    )
+
+
+@app.get("/api/c/{slug}/menu", response_model=CafeMenuResponse)
+def get_cafe_menu(slug: str, db: Session = Depends(get_db)):
+    cafe = _get_cafe_by_slug(slug, db)
+    dishes = (
+        db.query(Dish)
+        .filter(Dish.cafe_id == cafe.id, Dish.is_available.is_(True))
+        .order_by(Dish.id.desc())
+        .all()
+    )
+    return CafeMenuResponse(
+        cafe=CafeInfo.model_validate(cafe),
+        dishes=dishes,
+    )
+
+
+@app.get("/dishes", response_model=list[DishResponse])
+def get_dishes(
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
     return (
         db.query(Dish)
-        .filter(Dish.is_available.is_(True))
+        .filter(Dish.cafe_id == current_cafe.id)
         .order_by(Dish.id.desc())
         .all()
     )
 
 
-@app.get("/dishes", response_model=list[DishResponse])
-def get_dishes(db: Session = Depends(get_db)):
-    return db.query(Dish).order_by(Dish.id.desc()).all()
-
-
 @app.post("/dishes", response_model=DishResponse, status_code=status.HTTP_201_CREATED)
-def create_dish(payload: DishCreate, db: Session = Depends(get_db)):
+def create_dish(
+    payload: DishCreate,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
     dish = Dish(
+        cafe_id=current_cafe.id,
         name=payload.name,
         category=payload.category,
         price=payload.price,
@@ -97,7 +146,10 @@ def create_dish(payload: DishCreate, db: Session = Depends(get_db)):
 
 
 @app.post("/upload", response_model=UploadResponse)
-async def upload_image(file: UploadFile = File(...)):
+async def upload_image(
+    file: UploadFile = File(...),
+    _: Cafe = Depends(get_current_cafe),
+):
     original_name = Path(file.filename or "").name
     ext = Path(original_name).suffix.lower()
     content_type = (file.content_type or "").lower()
@@ -131,8 +183,16 @@ async def upload_image(file: UploadFile = File(...)):
 
 
 @app.delete("/dishes/{dish_id}")
-def delete_dish(dish_id: int, db: Session = Depends(get_db)):
-    dish = db.query(Dish).filter(Dish.id == dish_id).first()
+def delete_dish(
+    dish_id: int,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    dish = (
+        db.query(Dish)
+        .filter(Dish.id == dish_id, Dish.cafe_id == current_cafe.id)
+        .first()
+    )
     if dish is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -154,12 +214,15 @@ def delete_dish(dish_id: int, db: Session = Depends(get_db)):
     return {"detail": "Dish deleted", "id": dish_id}
 
 
-@app.post("/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
-def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
+@app.post("/api/c/{slug}/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
+def create_order(slug: str, payload: OrderCreate, db: Session = Depends(get_db)):
+    cafe = _get_cafe_by_slug(slug, db)
     dish_ids = {item.dish_id for item in payload.items}
     dishes_by_id = {
         dish.id: dish
-        for dish in db.query(Dish).filter(Dish.id.in_(dish_ids)).all()
+        for dish in db.query(Dish)
+        .filter(Dish.cafe_id == cafe.id, Dish.id.in_(dish_ids))
+        .all()
     }
 
     normalized_items = []
@@ -190,6 +253,7 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
         total_price += item_price * item.quantity
 
     order = Order(
+        cafe_id=cafe.id,
         table_number=payload.table_number,
         items=json.dumps(normalized_items, ensure_ascii=False),
         total_price=round(total_price, 2),
@@ -203,9 +267,13 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/orders", response_model=list[OrderResponse])
-def get_orders(db: Session = Depends(get_db)):
+def get_orders(
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
     return (
         db.query(Order)
+        .filter(Order.cafe_id == current_cafe.id)
         .order_by(Order.created_at.desc(), Order.id.desc())
         .all()
     )
@@ -215,9 +283,14 @@ def get_orders(db: Session = Depends(get_db)):
 def update_order_status(
     order_id: int,
     payload: OrderStatusUpdate,
+    current_cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
+    order = (
+        db.query(Order)
+        .filter(Order.id == order_id, Order.cafe_id == current_cafe.id)
+        .first()
+    )
     if order is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

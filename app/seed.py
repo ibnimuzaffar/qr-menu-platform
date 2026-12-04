@@ -1,8 +1,9 @@
 from sqlalchemy.orm import Session
 
-from app.models import Dish
+from app.auth import hash_password
+from app.models import Cafe, Dish
 
-SEED_DISHES = [
+RAHMATCHON_DISHES = [
     {
         "name": "Плов по-самаркандски",
         "category": "Горячие блюда",
@@ -102,12 +103,74 @@ SEED_DISHES = [
 ]
 
 
-def seed_dishes(db: Session) -> int:
-    """Заполняет таблицу dishes начальными блюдами, если она пустая."""
-    if db.query(Dish).first() is not None:
+AROMA_DISHES = [
+    {
+        "name": "Капучино",
+        "category": "Кофе",
+        "price": 24000,
+        "description": "Классический эспрессо с бархатистой молочной пенкой (300 мл).",
+        "image_url": "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=80",
+        "is_available": True,
+    },
+    {
+        "name": "Латте карамель",
+        "category": "Кофе",
+        "price": 28000,
+        "description": "Нежный кофейно-молочный напиток с солёной карамелью (350 мл).",
+        "image_url": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80",
+        "is_available": True,
+    },
+    {
+        "name": "Айс Американо",
+        "category": "Кофе",
+        "price": 20000,
+        "description": "Двойной эспрессо со льдом и холодной фильтрованной водой (350 мл).",
+        "image_url": "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80",
+        "is_available": True,
+    },
+    {
+        "name": "Круассан сливочный",
+        "category": "Выпечка",
+        "price": 18000,
+        "description": "Хрустящий французский круассан на натуральном сливочном масле.",
+        "image_url": "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80",
+        "is_available": True,
+    },
+    {
+        "name": "Чизкейк Сан-Себастьян",
+        "category": "Десерты",
+        "price": 32000,
+        "description": "Карамелизированный баскский чизкейк с нежной кремовой серединкой.",
+        "image_url": "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80",
+        "is_available": True,
+    },
+]
+
+
+def seed_initial_data(db: Session) -> int:
+    """Заполняет базу начальными кафе и блюдами, если таблица cafes пустая."""
+    if db.query(Cafe).first() is not None:
         return 0
 
-    dishes = [Dish(**item) for item in SEED_DISHES]
+    rahmatchon = Cafe(
+        name="Кафе «Рахматчон»",
+        slug="rahmatchon",
+        admin_login="rahmatchon",
+        admin_password_hash=hash_password("12345"),
+    )
+    aroma = Cafe(
+        name="Кофейня «Арома»",
+        slug="aroma",
+        admin_login="aroma",
+        admin_password_hash=hash_password("12345"),
+    )
+    db.add_all([rahmatchon, aroma])
+    db.flush()
+
+    dishes = [
+        *[Dish(cafe_id=rahmatchon.id, **item) for item in RAHMATCHON_DISHES],
+        *[Dish(cafe_id=aroma.id, **item) for item in AROMA_DISHES],
+    ]
     db.add_all(dishes)
     db.commit()
     return len(dishes)
