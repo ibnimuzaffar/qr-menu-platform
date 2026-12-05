@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -5,12 +6,31 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_PATH = BASE_DIR / "qrtaom.db"
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+DEFAULT_SQLITE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
+
+def _get_database_url() -> str:
+    raw_url = os.getenv("DATABASE_URL", "").strip()
+    if not raw_url:
+        return DEFAULT_SQLITE_URL
+    if raw_url.startswith("postgres://"):
+        return "postgresql://" + raw_url[len("postgres://") :]
+    return raw_url
+
+
+SQLALCHEMY_DATABASE_URL = _get_database_url()
+IS_SQLITE = SQLALCHEMY_DATABASE_URL.startswith("sqlite:")
+
+if IS_SQLITE:
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        pool_pre_ping=True,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

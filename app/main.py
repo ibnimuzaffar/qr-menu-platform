@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.auth import create_access_token, get_current_cafe, verify_password
@@ -45,9 +45,12 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 def _ensure_cafe_theme_column() -> None:
-    """Adds theme_config column to existing SQLite cafes table if missing."""
+    """Adds theme_config column to existing cafes table if missing (SQLite & PostgreSQL)."""
+    inspector = inspect(engine)
+    if not inspector.has_table("cafes"):
+        return
+    cols = [col["name"] for col in inspector.get_columns("cafes")]
     with engine.begin() as conn:
-        cols = [row[1] for row in conn.execute(text("PRAGMA table_info(cafes)")).fetchall()]
         if "theme_config" not in cols:
             conn.execute(text("ALTER TABLE cafes ADD COLUMN theme_config TEXT NOT NULL DEFAULT ''"))
         conn.execute(
