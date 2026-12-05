@@ -30,6 +30,7 @@ from app.schemas import (
 
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+FRONTEND_DIR = BASE_DIR / "frontend"
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 CONTENT_TYPE_TO_EXT = {
@@ -91,7 +92,7 @@ def _get_cafe_by_slug(slug: str, db: Session) -> Cafe:
     return cafe
 
 
-@app.get("/")
+@app.get("/health")
 def health_check():
     return {"status": "ok", "service": "QRtaom API"}
 
@@ -378,3 +379,7 @@ def update_order_status(
     db.commit()
     db.refresh(order)
     return order
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
