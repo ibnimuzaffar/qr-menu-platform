@@ -1,9 +1,19 @@
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+DEFAULT_THEME_CONFIG: dict[str, str] = {
+    "accent_color": "#7D766E",
+    "bg_color": "#FFFFFF",
+    "card_bg": "#F9F9F9",
+    "hero_image": "",
+    "subtitle": "Ежедневно: 09:00 – 23:00",
+}
+DEFAULT_THEME_CONFIG_JSON = json.dumps(DEFAULT_THEME_CONFIG, ensure_ascii=False)
 
 
 class Cafe(Base):
@@ -14,6 +24,11 @@ class Cafe(Base):
     slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
     admin_login: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
     admin_password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    theme_config: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default=DEFAULT_THEME_CONFIG_JSON,
+    )
 
     dishes: Mapped[list["Dish"]] = relationship("Dish", back_populates="cafe", cascade="all, delete-orphan")
     orders: Mapped[list["Order"]] = relationship("Order", back_populates="cafe", cascade="all, delete-orphan")

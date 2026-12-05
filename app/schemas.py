@@ -4,9 +4,34 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models import DEFAULT_THEME_CONFIG
+
 
 ORDER_STATUSES = ("новый", "готовится", "готов", "выдан")
 OrderStatus = Literal["новый", "готовится", "готов", "выдан"]
+
+
+class ThemeConfig(BaseModel):
+    accent_color: str = Field(default=DEFAULT_THEME_CONFIG["accent_color"], max_length=30)
+    bg_color: str = Field(default=DEFAULT_THEME_CONFIG["bg_color"], max_length=30)
+    card_bg: str = Field(default=DEFAULT_THEME_CONFIG["card_bg"], max_length=30)
+    hero_image: str = Field(default=DEFAULT_THEME_CONFIG["hero_image"], max_length=500)
+    subtitle: str = Field(default=DEFAULT_THEME_CONFIG["subtitle"], max_length=300)
+
+
+class ThemeConfigUpdate(BaseModel):
+    accent_color: str | None = Field(default=None, max_length=30)
+    bg_color: str | None = Field(default=None, max_length=30)
+    card_bg: str | None = Field(default=None, max_length=30)
+    hero_image: str | None = Field(default=None, max_length=500)
+    subtitle: str | None = Field(default=None, max_length=300)
+
+    @field_validator("accent_color", "bg_color", "card_bg", "hero_image", "subtitle", mode="before")
+    @classmethod
+    def normalize_theme_field(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return str(value).strip()
 
 
 class CafeInfo(BaseModel):
@@ -15,6 +40,30 @@ class CafeInfo(BaseModel):
     id: int
     name: str
     slug: str
+    theme_config: ThemeConfig = Field(default_factory=ThemeConfig)
+
+    @field_validator("theme_config", mode="before")
+    @classmethod
+    def parse_theme_config(cls, value: str | dict | ThemeConfig | None) -> dict:
+        merged = dict(DEFAULT_THEME_CONFIG)
+        if isinstance(value, ThemeConfig):
+            return value.model_dump()
+        if isinstance(value, str):
+            raw = value.strip()
+            if raw:
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, dict):
+                        for key in merged:
+                            if key in parsed and parsed[key] is not None:
+                                merged[key] = str(parsed[key])
+                except json.JSONDecodeError:
+                    pass
+        elif isinstance(value, dict):
+            for key in merged:
+                if key in value and value[key] is not None:
+                    merged[key] = str(value[key])
+        return merged
 
 
 class AdminLoginRequest(BaseModel):

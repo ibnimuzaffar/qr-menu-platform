@@ -6,11 +6,12 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.auth import create_access_token, get_current_cafe, verify_password
 from app.database import BASE_DIR, Base, SessionLocal, engine, get_db
-from app.models import Cafe, Dish, Order
+from app.models import DEFAULT_THEME_CONFIG, DEFAULT_THEME_CONFIG_JSON, Cafe, Dish, Order
 from app.seed import seed_initial_data
 from app.schemas import (
     AdminLoginRequest,
@@ -23,6 +24,7 @@ from app.schemas import (
     OrderCreate,
     OrderResponse,
     OrderStatusUpdate,
+    ThemeConfigUpdate,
     UploadResponse,
 )
 
@@ -41,10 +43,23 @@ CONTENT_TYPE_TO_EXT = {
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
+def _ensure_cafe_theme_column() -> None:
+    """Adds theme_config column to existing SQLite cafes table if missing."""
+    with engine.begin() as conn:
+        cols = [row[1] for row in conn.execute(text("PRAGMA table_info(cafes)")).fetchall()]
+        if "theme_config" not in cols:
+            conn.execute(text("ALTER TABLE cafes ADD COLUMN theme_config TEXT NOT NULL DEFAULT ''"))
+        conn.execute(
+            text("UPDATE cafes SET theme_config = :default_json WHERE theme_config IS NULL OR theme_config = ''"),
+            {"default_json": DEFAULT_THEME_CONFIG_JSON},
+        )
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _ensure_cafe_theme_column()
     db = SessionLocal()
     try:
         seed_initial_data(db)
@@ -95,6 +110,34 @@ def admin_login(payload: AdminLoginRequest, db: Session = Depends(get_db)):
         token=token,
         cafe=CafeInfo.model_validate(cafe),
     )
+
+
+@app.patch("/api/admin/theme", response_model=CafeInfo)
+def update_cafe_theme(
+    payload: ThemeConfigUpdate,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    merged = dict(DEFAULT_THEME_CONFIG)
+    if current_cafe.theme_config:
+        try:
+            existing = json.loads(current_cafe.theme_config)
+            if isinstance(existing, dict):
+                for key in merged:
+                    if key in existing and existing[key] is not None:
+                        merged[key] = str(existing[key])
+        except json.JSONDecodeError:
+            pass
+
+    updates = payload.model_dump(exclude_unset=True)
+    for key, value in updates.items():
+        if value is not None:
+            merged[key] = value
+
+    current_cafe.theme_config = json.dumps(merged, ensure_ascii=False)
+    db.commit()
+    db.refresh(current_cafe)
+    return CafeInfo.model_validate(current_cafe)
 
 
 @app.get("/api/c/{slug}/menu", response_model=CafeMenuResponse)

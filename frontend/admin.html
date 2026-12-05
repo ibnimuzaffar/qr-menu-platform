@@ -130,6 +130,13 @@
         >
           <span>QR-коды</span>
         </button>
+        <button
+          type="button"
+          data-tab="theme"
+          class="tab-btn inline-flex shrink-0 items-center gap-2 rounded-xl bg-stone-100 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-200"
+        >
+          <span>Оформление</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -231,7 +238,7 @@
               </div>
 
               <div>
-                <label for="dish-price" class="block text-xs font-semibold text-stone-700">Цена *</label>
+                <label for="dish-price" class="block text-xs font-semibold text-stone-700">Цена (Somoni) *</label>
                 <input
                   id="dish-price"
                   name="price"
@@ -239,7 +246,7 @@
                   min="0"
                   step="any"
                   required
-                  placeholder="45000"
+                  placeholder="45"
                   class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
                 />
               </div>
@@ -381,6 +388,101 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: THEME -->
+    <section id="tab-theme" class="tab-panel hidden">
+      <div class="mx-auto max-w-2xl rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-stone-900">Оформление гостевого меню</h2>
+            <p class="mt-0.5 text-xs text-stone-500">Настройте фоновый баннер, подпись и цветовую палитру вашего заведения.</p>
+          </div>
+          <button
+            id="theme-reset-btn"
+            type="button"
+            class="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+          >
+            Сбросить по умолчанию
+          </button>
+        </div>
+
+        <form id="theme-form" class="mt-5 space-y-5">
+          <div>
+            <label for="theme-hero-input" class="block text-xs font-semibold text-stone-700">Фоновое фото шапки (Hero)</label>
+            <div class="mt-1.5 flex items-center gap-3">
+              <label class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-xs font-medium text-stone-600 transition hover:border-stone-400 hover:bg-stone-100">
+                <svg class="h-4 w-4 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span id="theme-hero-label">Загрузить фото баннера</span>
+                <input id="theme-hero-input" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button
+                id="theme-clear-hero-btn"
+                type="button"
+                class="hidden rounded-xl border border-stone-200 px-3 py-3 text-xs font-medium text-stone-600 hover:bg-stone-100"
+              >
+                Убрать фото
+              </button>
+            </div>
+            <div id="theme-hero-preview-wrap" class="relative mt-3 hidden overflow-hidden rounded-2xl border border-stone-200 bg-stone-900">
+              <img id="theme-hero-preview" src="" alt="Предпросмотр баннера" class="h-44 w-full object-cover opacity-85" />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"></div>
+              <span class="pointer-events-none absolute bottom-3 left-4 text-xs font-semibold text-white/90">Предпросмотр шапки</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="theme-subtitle" class="block text-xs font-semibold text-stone-700">Подпись под названием (часы работы / адрес)</label>
+            <input
+              id="theme-subtitle"
+              type="text"
+              maxlength="300"
+              placeholder="Например, Ежедневно: 09:00 – 23:00 • ул. Рудаки, 15"
+              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label class="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5">
+              <div>
+                <p class="text-xs font-semibold text-stone-800">Акцентный цвет</p>
+                <p class="text-[11px] text-stone-500">Кнопки и категории</p>
+              </div>
+              <input id="theme-accent-color" type="color" value="#7D766E" class="h-9 w-12 cursor-pointer rounded-lg border border-stone-200 bg-white p-0.5" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5">
+              <div>
+                <p class="text-xs font-semibold text-stone-800">Цвет фона</p>
+                <p class="text-[11px] text-stone-500">Основной фон меню</p>
+              </div>
+              <input id="theme-bg-color" type="color" value="#FFFFFF" class="h-9 w-12 cursor-pointer rounded-lg border border-stone-200 bg-white p-0.5" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5">
+              <div>
+                <p class="text-xs font-semibold text-stone-800">Цвет карточек</p>
+                <p class="text-[11px] text-stone-500">Фон карточек блюд</p>
+              </div>
+              <input id="theme-card-bg" type="color" value="#F9F9F9" class="h-9 w-12 cursor-pointer rounded-lg border border-stone-200 bg-white p-0.5" />
+            </label>
+          </div>
+
+          <div class="flex justify-end border-t border-stone-100 pt-4">
+            <button
+              id="theme-submit-btn"
+              type="submit"
+              class="rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Сохранить оформление
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
   </div>
 
@@ -436,13 +538,14 @@
           </div>
 
           <div>
-            <label for="edit-dish-price" class="block text-xs font-semibold text-stone-700">Цена *</label>
+            <label for="edit-dish-price" class="block text-xs font-semibold text-stone-700">Цена (Somoni) *</label>
             <input
               id="edit-dish-price"
               type="number"
               required
               min="0"
               step="any"
+              placeholder="45"
               class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
             />
           </div>
@@ -513,6 +616,13 @@
     const ORDER_STATUSES = ["новый", "готовится", "готов", "выдан"];
     const TOKEN_STORAGE_KEY = "qrtaom_admin_token";
     const CAFE_STORAGE_KEY = "qrtaom_admin_cafe";
+    const DEFAULT_THEME = {
+      accent_color: "#7D766E",
+      bg_color: "#FFFFFF",
+      card_bg: "#F9F9F9",
+      hero_image: "",
+      subtitle: "Ежедневно: 09:00 – 23:00",
+    };
 
     const state = {
       token: null,
@@ -522,6 +632,7 @@
       dishes: [],
       editingDishId: null,
       editRemovePhoto: false,
+      themeRemoveHero: false,
       orderStatusFilter: "Все",
       autoRefreshEnabled: true,
     };
@@ -588,6 +699,18 @@
       editPhotoPreviewWrap: document.getElementById("edit-photo-preview-wrap"),
       editPhotoPreview: document.getElementById("edit-photo-preview"),
       editSubmitBtn: document.getElementById("edit-submit-btn"),
+      themeForm: document.getElementById("theme-form"),
+      themeHeroInput: document.getElementById("theme-hero-input"),
+      themeHeroLabel: document.getElementById("theme-hero-label"),
+      themeClearHeroBtn: document.getElementById("theme-clear-hero-btn"),
+      themeHeroPreviewWrap: document.getElementById("theme-hero-preview-wrap"),
+      themeHeroPreview: document.getElementById("theme-hero-preview"),
+      themeSubtitle: document.getElementById("theme-subtitle"),
+      themeAccentColor: document.getElementById("theme-accent-color"),
+      themeBgColor: document.getElementById("theme-bg-color"),
+      themeCardBg: document.getElementById("theme-card-bg"),
+      themeResetBtn: document.getElementById("theme-reset-btn"),
+      themeSubmitBtn: document.getElementById("theme-submit-btn"),
       toast: document.getElementById("toast"),
     };
 
@@ -634,6 +757,7 @@
       elements.loginError.classList.add("hidden");
 
       applyCafeHeader();
+      populateThemeForm();
 
       const defaultMenuUrl = buildTableMenuUrl(
         new URL("index.html", window.location.href).href,
@@ -747,10 +871,11 @@
     function formatPrice(price) {
       const numeric = Number(price);
       if (Number.isNaN(numeric)) return String(price ?? "");
-      return new Intl.NumberFormat("ru-RU", {
+      const formatted = new Intl.NumberFormat("ru-RU", {
         minimumFractionDigits: numeric % 1 === 0 ? 0 : 2,
         maximumFractionDigits: 2,
       }).format(numeric);
+      return `${formatted} Somoni`;
     }
 
     function formatDateTime(isoString) {
@@ -1425,6 +1550,120 @@
       link.href = dataUrl;
       link.download = `qrtaom-${cafePrefix}menu${suffix}-qr.png`;
       link.click();
+    });
+
+    // ================= THEME =================
+    function getNormalizedTheme(rawTheme) {
+      return {
+        accent_color: rawTheme?.accent_color || DEFAULT_THEME.accent_color,
+        bg_color: rawTheme?.bg_color || DEFAULT_THEME.bg_color,
+        card_bg: rawTheme?.card_bg || DEFAULT_THEME.card_bg,
+        hero_image: rawTheme?.hero_image || "",
+        subtitle: rawTheme?.subtitle ?? DEFAULT_THEME.subtitle,
+      };
+    }
+
+    function populateThemeForm(overrideTheme = null) {
+      const theme = getNormalizedTheme(overrideTheme || state.cafe?.theme_config);
+      state.themeRemoveHero = false;
+      elements.themeHeroInput.value = "";
+      elements.themeHeroLabel.textContent = "Загрузить фото баннера";
+      elements.themeSubtitle.value = theme.subtitle;
+      elements.themeAccentColor.value = theme.accent_color;
+      elements.themeBgColor.value = theme.bg_color;
+      elements.themeCardBg.value = theme.card_bg;
+
+      const resolvedHero = resolveImageUrl(theme.hero_image);
+      if (resolvedHero) {
+        elements.themeHeroPreview.src = resolvedHero;
+        elements.themeHeroPreviewWrap.classList.remove("hidden");
+        elements.themeClearHeroBtn.classList.remove("hidden");
+      } else {
+        elements.themeHeroPreview.src = "";
+        elements.themeHeroPreviewWrap.classList.add("hidden");
+        elements.themeClearHeroBtn.classList.add("hidden");
+      }
+    }
+
+    elements.themeHeroInput.addEventListener("change", () => {
+      const file = elements.themeHeroInput.files[0];
+      if (!file) {
+        elements.themeHeroLabel.textContent = "Загрузить фото баннера";
+        return;
+      }
+      state.themeRemoveHero = false;
+      elements.themeHeroLabel.textContent = file.name;
+      elements.themeClearHeroBtn.classList.remove("hidden");
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        elements.themeHeroPreview.src = e.target.result;
+        elements.themeHeroPreviewWrap.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    elements.themeClearHeroBtn.addEventListener("click", () => {
+      state.themeRemoveHero = true;
+      elements.themeHeroInput.value = "";
+      elements.themeHeroLabel.textContent = "Загрузить фото баннера";
+      elements.themeHeroPreview.src = "";
+      elements.themeHeroPreviewWrap.classList.add("hidden");
+      elements.themeClearHeroBtn.classList.add("hidden");
+    });
+
+    elements.themeResetBtn.addEventListener("click", () => {
+      populateThemeForm(DEFAULT_THEME);
+      state.themeRemoveHero = true;
+      showToast("Значения сброшены. Нажмите «Сохранить оформление».");
+    });
+
+    elements.themeForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      elements.themeSubmitBtn.disabled = true;
+      elements.themeSubmitBtn.textContent = "Сохраняем...";
+
+      try {
+        const payload = {
+          accent_color: elements.themeAccentColor.value,
+          bg_color: elements.themeBgColor.value,
+          card_bg: elements.themeCardBg.value,
+          subtitle: elements.themeSubtitle.value.trim(),
+        };
+
+        const selectedFile = elements.themeHeroInput.files[0];
+        if (selectedFile) {
+          payload.hero_image = await uploadPhotoFile(selectedFile);
+        } else if (state.themeRemoveHero) {
+          payload.hero_image = "";
+        }
+
+        const response = await authFetch(`${API_URL}/api/admin/theme`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          let detail = `Ошибка сохранения темы (HTTP ${response.status})`;
+          try {
+            const errData = await response.json();
+            if (errData.detail) detail = errData.detail;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        const updatedCafe = await response.json();
+        state.cafe = updatedCafe;
+        localStorage.setItem(CAFE_STORAGE_KEY, JSON.stringify(updatedCafe));
+        populateThemeForm();
+        showToast("Оформление сохранено");
+      } catch (err) {
+        showToast(err.message || "Не удалось сохранить оформление", "error");
+      } finally {
+        elements.themeSubmitBtn.disabled = false;
+        elements.themeSubmitBtn.textContent = "Сохранить оформление";
+      }
     });
 
     // ================= INIT =================
