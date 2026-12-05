@@ -6,6 +6,53 @@
   <title>QRtaom — Меню</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --header-bg: #1f2937;
+      --header-text: #ffffff;
+      --accent-color: #f97316;
+      --accent-hover: #ea580c;
+      --accent-soft: #fff7ed;
+      --bg-color: #f4f5f7;
+      --card-bg: #ffffff;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: #111827;
+    }
+
+    .theme-header {
+      background-color: var(--header-bg);
+      color: var(--header-text);
+    }
+
+    .theme-card {
+      background-color: var(--card-bg);
+    }
+
+    .theme-accent-bg {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    .theme-accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .theme-accent-text {
+      color: var(--accent-color);
+    }
+
+    .theme-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent-color);
+    }
+
+    .theme-search:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 16%, transparent);
+    }
+
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -15,64 +62,95 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-stone-50 text-stone-900 antialiased selection:bg-amber-100 selection:text-amber-900">
-  <div class="mx-auto flex min-h-screen max-w-3xl flex-col bg-stone-50 pb-24">
-    <!-- Sticky Header -->
-    <header class="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
-      <div class="px-4 pb-3 pt-4 sm:px-6">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-amber-400 shadow-sm">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-                <path d="M7 2v20" />
-                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-              </svg>
-            </div>
-            <div>
-              <h1 id="cafe-name" class="text-lg font-bold tracking-tight text-stone-900 leading-tight">QRtaom</h1>
-              <p class="text-xs text-stone-500">Цифровое меню • QRtaom</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <span id="table-badge" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900"></span>
-            <span id="dish-count" class="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600">
-              Загрузка...
-            </span>
+<body class="min-h-screen antialiased selection:bg-orange-100 selection:text-orange-900">
+  <div class="mx-auto flex min-h-screen max-w-4xl flex-col pb-28">
+    <!-- Colored Top Header -->
+    <header class="theme-header sticky top-0 z-30 shadow-sm">
+      <div class="grid grid-cols-[40px_1fr_40px] items-center gap-2 px-3.5 py-3 sm:px-6">
+        <!-- Left: Logo / Icon placeholder -->
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/15 backdrop-blur-xs">
+          <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+            <path d="M7 2v20" />
+            <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+          </svg>
+        </div>
+
+        <!-- Center: Cafe name & Table number -->
+        <div class="min-w-0 text-center">
+          <h1 id="cafe-name" class="truncate text-base font-bold tracking-tight text-white sm:text-lg">
+            QRtaom
+          </h1>
+          <div class="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-white/80">
+            <span id="table-badge" class="hidden rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white"></span>
+            <span id="dish-count" class="text-[11px] text-white/75">Загрузка...</span>
           </div>
         </div>
 
-        <!-- Search -->
-        <div class="relative mt-3">
-          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <!-- Right: Menu button (☰) -->
+        <button
+          id="menu-info-btn"
+          type="button"
+          aria-label="Информация о кафе"
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 text-white ring-1 ring-white/15 transition hover:bg-white/20 active:scale-95"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search & Categories Sticky Sub-bar -->
+    <div class="sticky top-[64px] z-20 border-b border-gray-200/80 bg-[#f4f5f7]/95 backdrop-blur-md">
+      <!-- Live Search -->
+      <div class="px-3.5 pt-3 pb-2 sm:px-6">
+        <div class="relative">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
           <input
             id="search-input"
             type="search"
-            placeholder="Поиск блюда..."
-            class="w-full rounded-xl border border-stone-200 bg-stone-100/70 py-2.5 pl-10 pr-4 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:bg-white"
+            placeholder="Поиск блюд..."
+            class="theme-search w-full rounded-2xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 shadow-2xs outline-none transition"
           />
         </div>
       </div>
 
-      <!-- Category Pills -->
-      <nav aria-label="Категории блюд" class="border-t border-stone-100 px-4 py-2.5 sm:px-6">
-        <div id="category-filters" class="no-scrollbar flex items-center gap-2 overflow-x-auto">
+      <!-- Category Navigation: List button + Horizontal pills -->
+      <nav aria-label="Категории блюд" class="flex items-center gap-2 px-3.5 pb-3 pt-1 sm:px-6">
+        <button
+          id="open-categories-btn"
+          type="button"
+          aria-label="Все категории"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-2xs transition hover:bg-gray-50 active:scale-95"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" fill="currentColor" />
+            <circle cx="4" cy="12" r="1" fill="currentColor" />
+            <circle cx="4" cy="18" r="1" fill="currentColor" />
+          </svg>
+        </button>
+
+        <div id="category-filters" class="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-0.5">
           <button
             type="button"
             data-category="Все"
-            class="shrink-0 rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white transition"
+            class="theme-accent-bg shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs transition"
           >
             Все
           </button>
         </div>
       </nav>
-    </header>
+    </div>
 
     <!-- Main Content -->
-    <main class="flex-1 px-4 py-5 sm:px-6">
+    <main class="flex-1 px-3.5 py-4 sm:px-6">
       <!-- Order Success Banner -->
       <div id="order-success-banner" class="mb-4 hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 shadow-xs">
         <div class="flex items-start justify-between gap-3">
@@ -91,18 +169,26 @@
       </div>
 
       <!-- Loading State -->
-      <div id="loading-state" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div class="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-3">
-          <div class="h-44 w-full rounded-xl bg-stone-200"></div>
-          <div class="mt-3 h-4 w-2/3 rounded bg-stone-200"></div>
-          <div class="mt-2 h-3 w-full rounded bg-stone-100"></div>
-          <div class="mt-4 h-5 w-1/3 rounded bg-stone-200"></div>
+      <div id="loading-state" class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+        <div class="theme-card animate-pulse overflow-hidden rounded-2xl p-2.5 shadow-2xs">
+          <div class="aspect-square w-full rounded-xl bg-gray-200"></div>
+          <div class="mt-2.5 h-4 w-1/2 rounded bg-gray-200"></div>
+          <div class="mt-2 h-3.5 w-4/5 rounded bg-gray-100"></div>
         </div>
-        <div class="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-3">
-          <div class="h-44 w-full rounded-xl bg-stone-200"></div>
-          <div class="mt-3 h-4 w-1/2 rounded bg-stone-200"></div>
-          <div class="mt-2 h-3 w-4/5 rounded bg-stone-100"></div>
-          <div class="mt-4 h-5 w-1/4 rounded bg-stone-200"></div>
+        <div class="theme-card animate-pulse overflow-hidden rounded-2xl p-2.5 shadow-2xs">
+          <div class="aspect-square w-full rounded-xl bg-gray-200"></div>
+          <div class="mt-2.5 h-4 w-2/5 rounded bg-gray-200"></div>
+          <div class="mt-2 h-3.5 w-3/4 rounded bg-gray-100"></div>
+        </div>
+        <div class="theme-card hidden animate-pulse overflow-hidden rounded-2xl p-2.5 shadow-2xs sm:block">
+          <div class="aspect-square w-full rounded-xl bg-gray-200"></div>
+          <div class="mt-2.5 h-4 w-1/2 rounded bg-gray-200"></div>
+          <div class="mt-2 h-3.5 w-4/5 rounded bg-gray-100"></div>
+        </div>
+        <div class="theme-card hidden animate-pulse overflow-hidden rounded-2xl p-2.5 shadow-2xs md:block">
+          <div class="aspect-square w-full rounded-xl bg-gray-200"></div>
+          <div class="mt-2.5 h-4 w-2/5 rounded bg-gray-200"></div>
+          <div class="mt-2 h-3.5 w-3/4 rounded bg-gray-100"></div>
         </div>
       </div>
 
@@ -113,73 +199,171 @@
         <button
           id="retry-btn"
           type="button"
-          class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800"
+          class="theme-accent-bg mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition"
         >
           Повторить
         </button>
       </div>
 
       <!-- Empty State -->
-      <div id="empty-state" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
+      <div id="empty-state" class="theme-card hidden rounded-2xl border border-dashed border-gray-300 p-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
           <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M12 3a9 9 0 1 0 9 9" />
-            <path d="M12 7v5l3 3" />
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
           </svg>
         </div>
-        <h2 class="mt-3 text-base font-semibold text-stone-900">Блюда не найдены</h2>
-        <p id="empty-subtitle" class="mt-1 text-sm text-stone-500">В меню пока нет доступных позиций.</p>
+        <h2 class="mt-3 text-base font-semibold text-gray-900">Блюда не найдены</h2>
+        <p id="empty-subtitle" class="mt-1 text-sm text-gray-500">В меню пока нет доступных позиций.</p>
       </div>
 
-      <!-- Menu Grid -->
-      <div id="menu-grid" class="hidden grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
+      <!-- Menu Grid: 2 columns on mobile, 3-4 on wider screens -->
+      <div id="menu-grid" class="hidden grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4"></div>
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-stone-200/70 px-4 py-5 text-center text-xs text-stone-400 sm:px-6">
-      <span>QRtaom — быстрое QR-меню</span>
-      <span class="mx-1.5">•</span>
-      <a href="admin.html" class="font-medium text-stone-500 underline decoration-stone-300 underline-offset-2 hover:text-stone-800">
-        Панель владельца
-      </a>
+    <footer class="mt-6 px-4 py-5 text-center text-xs text-gray-400 sm:px-6">
+      <p>Работает на платформе <span class="font-semibold text-gray-600">QRtaom</span></p>
     </footer>
   </div>
 
-  <!-- Bottom Cart Bar -->
-  <div id="cart-bar" class="fixed inset-x-0 bottom-0 z-30 hidden border-t border-stone-200/80 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md">
-    <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
-      <div>
-        <p class="text-xs text-stone-500">
-          В корзине: <span id="cart-bar-count" class="font-semibold text-stone-900">0</span>
-        </p>
-        <p id="cart-bar-total" class="text-base font-extrabold text-stone-900">0</p>
-      </div>
+  <!-- Floating Bottom Cart Button -->
+  <div id="cart-bar" class="pointer-events-none fixed inset-x-0 bottom-4 z-30 hidden px-4">
+    <div class="mx-auto max-w-md">
       <button
         id="open-cart-btn"
         type="button"
-        class="inline-flex items-center gap-2 rounded-2xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.99]"
+        class="theme-accent-bg pointer-events-auto flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-white shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition active:scale-[0.98]"
       >
-        <span>Оформить заказ</span>
-        <svg class="h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M5 12h14M13 5l7 7-7 7" />
-        </svg>
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-white/20">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+          </span>
+          <span class="text-sm font-semibold">
+            Корзина • <span id="cart-bar-count">0</span>
+          </span>
+        </div>
+        <span id="cart-bar-total" class="rounded-xl bg-black/15 px-3 py-1 text-sm font-extrabold">
+          0 сом.
+        </span>
       </button>
+    </div>
+  </div>
+
+  <!-- Cafe Info Modal (opened by ☰) -->
+  <div
+    id="cafe-info-modal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="info-modal-cafe-name"
+  >
+    <div class="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div class="theme-header flex items-center justify-between px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+              <path d="M7 2v20" />
+              <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="info-modal-cafe-name" class="text-base font-bold text-white">QRtaom</h2>
+            <p class="text-xs text-white/75">Информация о заведении</p>
+          </div>
+        </div>
+        <button
+          id="cafe-info-close"
+          type="button"
+          aria-label="Закрыть"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 p-5">
+        <div class="flex items-center gap-3 rounded-2xl bg-gray-50 p-3.5">
+          <div class="theme-accent-soft flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-gray-400">Телефон</p>
+            <p class="text-sm font-semibold text-gray-900">+992 90 000 00 00</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-2xl bg-gray-50 p-3.5">
+          <div class="theme-accent-soft flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-gray-400">Часы работы</p>
+            <p class="text-sm font-semibold text-gray-900">Ежедневно: 09:00 – 23:00</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-400">
+          <span>QR-меню на платформе QRtaom</span>
+          <a href="admin.html" class="font-medium text-gray-600 underline decoration-gray-300 underline-offset-2 hover:text-gray-900">
+            Панель владельца
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vertical Categories Modal -->
+  <div
+    id="categories-modal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="categories-modal-title"
+  >
+    <div class="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+        <h2 id="categories-modal-title" class="text-base font-bold text-gray-900">Категории меню</h2>
+        <button
+          id="categories-modal-close"
+          type="button"
+          aria-label="Закрыть список категорий"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition hover:bg-gray-200"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="categories-modal-list" class="flex-1 space-y-1.5 overflow-y-auto p-4"></div>
     </div>
   </div>
 
   <!-- Dish Detail Modal -->
   <div
     id="dish-modal"
-    class="fixed inset-0 z-50 hidden items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
   >
     <div class="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-      <div class="relative aspect-[4/3] w-full bg-stone-100">
-        <img id="modal-image" src="" alt="" class="h-full w-full object-cover hidden" />
-        <div id="modal-placeholder" class="flex h-full w-full items-center justify-center text-stone-300">
-          <svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <div class="relative aspect-square max-h-72 w-full bg-gray-100">
+        <img id="modal-image" src="" alt="" class="hidden h-full w-full object-cover" />
+        <div id="modal-placeholder" class="flex h-full w-full items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 text-gray-300">
+          <svg class="h-16 w-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="4" />
             <circle cx="8.5" cy="8.5" r="1.5" />
             <path d="m21 15-5-5L5 21" />
@@ -189,7 +373,7 @@
           id="modal-close"
           type="button"
           aria-label="Закрыть"
-          class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-sm backdrop-blur transition hover:bg-white"
+          class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-sm backdrop-blur transition hover:bg-white"
         >
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -197,12 +381,12 @@
         </button>
       </div>
       <div class="p-5 sm:p-6">
-        <span id="modal-category" class="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"></span>
+        <span id="modal-category" class="theme-accent-soft inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold"></span>
         <div class="mt-2 flex items-start justify-between gap-3">
-          <h2 id="modal-title" class="text-xl font-bold text-stone-900"></h2>
-          <span id="modal-price" class="shrink-0 text-lg font-bold text-stone-900"></span>
+          <h2 id="modal-title" class="text-xl font-bold text-gray-900"></h2>
+          <span id="modal-price" class="shrink-0 text-lg font-extrabold text-gray-900"></span>
         </div>
-        <p id="modal-description" class="mt-2.5 text-sm leading-relaxed text-stone-600"></p>
+        <p id="modal-description" class="mt-2.5 text-sm leading-relaxed text-gray-600"></p>
         <div id="modal-cart-action" class="mt-5"></div>
       </div>
     </div>
@@ -211,22 +395,22 @@
   <!-- Cart / Checkout Modal -->
   <div
     id="cart-modal"
-    class="fixed inset-0 z-50 hidden items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     role="dialog"
     aria-modal="true"
     aria-labelledby="cart-modal-title"
   >
     <div class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-      <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+      <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
         <div>
-          <h2 id="cart-modal-title" class="text-lg font-bold text-stone-900">Ваш заказ</h2>
-          <p class="text-xs text-stone-500">Проверьте позиции перед отправкой на кухню</p>
+          <h2 id="cart-modal-title" class="text-lg font-bold text-gray-900">Ваш заказ</h2>
+          <p class="text-xs text-gray-500">Проверьте позиции перед отправкой на кухню</p>
         </div>
         <button
           id="cart-modal-close"
           type="button"
           aria-label="Закрыть корзину"
-          class="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition hover:bg-stone-200"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition hover:bg-gray-200"
         >
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -235,42 +419,42 @@
       </div>
 
       <div class="flex-1 overflow-y-auto px-5 py-4">
-        <div id="cart-items-list" class="divide-y divide-stone-100"></div>
+        <div id="cart-items-list" class="divide-y divide-gray-100"></div>
 
-        <form id="order-form" class="mt-5 space-y-4 border-t border-stone-100 pt-4">
+        <form id="order-form" class="mt-5 space-y-4 border-t border-gray-100 pt-4">
           <div>
-            <label for="order-table-input" class="block text-xs font-semibold text-stone-700">Номер стола *</label>
+            <label for="order-table-input" class="block text-xs font-semibold text-gray-700">Номер стола *</label>
             <input
               id="order-table-input"
               type="text"
               required
               maxlength="50"
               placeholder="Например, 5"
-              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+              class="theme-search mt-1.5 w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none transition"
             />
           </div>
 
           <div>
-            <label for="order-comment-input" class="block text-xs font-semibold text-stone-700">Комментарий к заказу</label>
+            <label for="order-comment-input" class="block text-xs font-semibold text-gray-700">Комментарий к заказу</label>
             <textarea
               id="order-comment-input"
               rows="2"
               placeholder="Без лука, приборы на двоих..."
-              class="mt-1.5 w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-stone-900"
+              class="theme-search mt-1.5 w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none transition"
             ></textarea>
           </div>
 
           <div id="order-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
 
           <div class="flex items-center justify-between pt-1">
-            <span class="text-sm font-medium text-stone-600">Итого</span>
-            <span id="cart-modal-total" class="text-lg font-extrabold text-stone-900">0</span>
+            <span class="text-sm font-medium text-gray-600">Итого</span>
+            <span id="cart-modal-total" class="text-lg font-extrabold text-gray-900">0 сом.</span>
           </div>
 
           <button
             id="submit-order-btn"
             type="submit"
-            class="w-full rounded-2xl bg-stone-900 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
+            class="theme-accent-bg w-full rounded-2xl px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
           >
             Отправить заказ
           </button>
@@ -300,7 +484,15 @@
       cafeName: document.getElementById("cafe-name"),
       tableBadge: document.getElementById("table-badge"),
       dishCount: document.getElementById("dish-count"),
+      menuInfoBtn: document.getElementById("menu-info-btn"),
+      cafeInfoModal: document.getElementById("cafe-info-modal"),
+      cafeInfoClose: document.getElementById("cafe-info-close"),
+      infoModalCafeName: document.getElementById("info-modal-cafe-name"),
       searchInput: document.getElementById("search-input"),
+      openCategoriesBtn: document.getElementById("open-categories-btn"),
+      categoriesModal: document.getElementById("categories-modal"),
+      categoriesModalClose: document.getElementById("categories-modal-close"),
+      categoriesModalList: document.getElementById("categories-modal-list"),
       categoryFilters: document.getElementById("category-filters"),
       orderSuccessBanner: document.getElementById("order-success-banner"),
       successOrderId: document.getElementById("success-order-id"),
@@ -362,12 +554,16 @@
       }).format(numeric);
     }
 
+    function formatPriceSomoni(price) {
+      return `${formatPrice(price)} сом.`;
+    }
+
     function pluralizeItems(count) {
       const mod10 = count % 10;
       const mod100 = count % 100;
-      if (mod10 === 1 && mod100 !== 11) return `${count} позиция`;
-      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} позиции`;
-      return `${count} позиций`;
+      if (mod10 === 1 && mod100 !== 11) return `${count} блюдо`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} блюда`;
+      return `${count} блюд`;
     }
 
     function updateTableBadge() {
@@ -421,32 +617,44 @@
     function renderCartControlHtml(dishId, fullWidth = false) {
       const qty = getDishQuantity(dishId);
       if (qty <= 0) {
+        if (fullWidth) {
+          return `
+            <button
+              type="button"
+              data-cart-add="${dishId}"
+              class="theme-accent-bg w-full rounded-2xl py-3.5 text-sm font-semibold text-white shadow-xs transition active:scale-[0.98]"
+            >
+              + Добавить в корзину
+            </button>
+          `;
+        }
         return `
           <button
             type="button"
             data-cart-add="${dishId}"
-            class="${fullWidth ? "w-full py-3 text-sm" : "px-3.5 py-2 text-xs"} rounded-xl bg-stone-900 font-semibold text-white transition hover:bg-stone-800 active:scale-[0.98]"
+            aria-label="Добавить в корзину"
+            class="theme-accent-bg flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-bold text-white shadow-2xs transition active:scale-95"
           >
-            + В корзину
+            +
           </button>
         `;
       }
       return `
-        <div class="${fullWidth ? "w-full justify-between px-3 py-2" : "gap-2 px-1.5 py-1"} inline-flex items-center rounded-xl bg-stone-100">
+        <div class="${fullWidth ? "w-full justify-between px-3 py-2" : "gap-1.5 px-1 py-0.5"} inline-flex items-center rounded-xl bg-gray-100">
           <button
             type="button"
             data-cart-dec="${dishId}"
             aria-label="Уменьшить количество"
-            class="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-bold text-stone-800 shadow-xs transition hover:bg-stone-200"
+            class="flex ${fullWidth ? "h-9 w-9" : "h-7 w-7"} items-center justify-center rounded-lg bg-white text-sm font-bold text-gray-800 shadow-2xs transition hover:bg-gray-200"
           >
             −
           </button>
-          <span class="min-w-[1.5rem] text-center text-xs font-bold text-stone-900">${qty}</span>
+          <span class="min-w-[1.25rem] text-center text-xs font-bold text-gray-900">${qty}</span>
           <button
             type="button"
             data-cart-inc="${dishId}"
             aria-label="Увеличить количество"
-            class="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-sm font-bold text-white shadow-xs transition hover:bg-stone-800"
+            class="theme-accent-bg flex ${fullWidth ? "h-9 w-9" : "h-7 w-7"} items-center justify-center rounded-lg text-sm font-bold text-white shadow-2xs transition"
           >
             +
           </button>
@@ -482,7 +690,7 @@
         return;
       }
       elements.cartBarCount.textContent = pluralizeItems(count);
-      elements.cartBarTotal.textContent = formatPrice(total);
+      elements.cartBarTotal.textContent = formatPriceSomoni(total);
       elements.cartBar.classList.remove("hidden");
     }
 
@@ -504,22 +712,22 @@
           return `
             <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-stone-900">${escapeHtml(dish.name)}</p>
-                <p class="mt-0.5 text-xs text-stone-500">${escapeHtml(formatPrice(dish.price))} × ${quantity} = <span class="font-semibold text-stone-800">${escapeHtml(formatPrice(subtotal))}</span></p>
+                <p class="truncate text-sm font-bold text-gray-900">${escapeHtml(dish.name)}</p>
+                <p class="mt-0.5 text-xs text-gray-500">${escapeHtml(formatPriceSomoni(dish.price))} × ${quantity} = <span class="font-semibold text-gray-800">${escapeHtml(formatPriceSomoni(subtotal))}</span></p>
               </div>
-              <div class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-stone-100 p-1">
+              <div class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gray-100 p-1">
                 <button
                   type="button"
                   data-cart-dec="${dish.id}"
-                  class="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-bold text-stone-800 shadow-xs hover:bg-stone-200"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-bold text-gray-800 shadow-2xs hover:bg-gray-200"
                 >
                   −
                 </button>
-                <span class="min-w-[1.25rem] text-center text-xs font-bold text-stone-900">${quantity}</span>
+                <span class="min-w-[1.25rem] text-center text-xs font-bold text-gray-900">${quantity}</span>
                 <button
                   type="button"
                   data-cart-inc="${dish.id}"
-                  class="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-sm font-bold text-white shadow-xs hover:bg-stone-800"
+                  class="theme-accent-bg flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-white shadow-2xs"
                 >
                   +
                 </button>
@@ -530,7 +738,7 @@
         .join("");
 
       bindCartButtons(elements.cartItemsList);
-      elements.cartModalTotal.textContent = formatPrice(total);
+      elements.cartModalTotal.textContent = formatPriceSomoni(total);
     }
 
     function openCartModal() {
@@ -552,6 +760,82 @@
       document.body.classList.remove("overflow-hidden");
     }
 
+    function openCafeInfoModal() {
+      const name = state.cafe?.name || elements.cafeName.textContent || "QRtaom";
+      elements.infoModalCafeName.textContent = name;
+      elements.cafeInfoModal.classList.remove("hidden");
+      elements.cafeInfoModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeCafeInfoModal() {
+      elements.cafeInfoModal.classList.add("hidden");
+      elements.cafeInfoModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function getCategories() {
+      return ["Все", ...new Set(state.dishes.map((d) => d.category).filter(Boolean))];
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat || "Все";
+      renderCategoryFilters();
+      renderDishes();
+
+      const activePill = elements.categoryFilters.querySelector(`[data-category="${CSS.escape(state.selectedCategory)}"]`);
+      if (activePill) {
+        activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }
+
+    function openCategoriesModal() {
+      const categories = getCategories();
+      elements.categoriesModalList.innerHTML = categories
+        .map((cat) => {
+          const isActive = cat === state.selectedCategory;
+          const count =
+            cat === "Все"
+              ? state.dishes.length
+              : state.dishes.filter((d) => d.category === cat).length;
+
+          return `
+            <button
+              type="button"
+              data-modal-category="${escapeHtml(cat)}"
+              class="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
+                isActive
+                  ? "theme-accent-bg text-white shadow-2xs"
+                  : "bg-gray-50 text-gray-800 hover:bg-gray-100"
+              }"
+            >
+              <span>${escapeHtml(cat)}</span>
+              <span class="rounded-full px-2.5 py-0.5 text-xs ${
+                isActive ? "bg-white/20 text-white" : "bg-white text-gray-500"
+              }">${count}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      elements.categoriesModalList.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectCategory(btn.dataset.modalCategory || "Все");
+          closeCategoriesModal();
+        });
+      });
+
+      elements.categoriesModal.classList.remove("hidden");
+      elements.categoriesModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeCategoriesModal() {
+      elements.categoriesModal.classList.add("hidden");
+      elements.categoriesModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
+
     function setViewState(view) {
       elements.loadingState.classList.toggle("hidden", view !== "loading");
       elements.errorState.classList.toggle("hidden", view !== "error");
@@ -560,7 +844,7 @@
     }
 
     function renderCategoryFilters() {
-      const categories = ["Все", ...new Set(state.dishes.map((d) => d.category).filter(Boolean))];
+      const categories = getCategories();
       if (!categories.includes(state.selectedCategory)) {
         state.selectedCategory = "Все";
       }
@@ -569,8 +853,8 @@
         .map((cat) => {
           const isActive = cat === state.selectedCategory;
           const activeClasses = isActive
-            ? "bg-stone-900 text-white shadow-xs"
-            : "bg-stone-100 text-stone-700 hover:bg-stone-200/80";
+            ? "theme-accent-bg text-white shadow-2xs"
+            : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50";
           return `
             <button
               type="button"
@@ -585,9 +869,7 @@
 
       elements.categoryFilters.querySelectorAll("button").forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.selectedCategory = btn.dataset.category || "Все";
-          renderCategoryFilters();
-          renderDishes();
+          selectCategory(btn.dataset.category || "Все");
         });
       });
     }
@@ -622,7 +904,7 @@
 
       elements.modalCategory.textContent = dish.category || "Меню";
       elements.modalTitle.textContent = dish.name || "";
-      elements.modalPrice.textContent = formatPrice(dish.price);
+      elements.modalPrice.textContent = formatPriceSomoni(dish.price);
       elements.modalDescription.textContent = dish.description || "Описание не указано.";
       renderModalCartAction(dish);
 
@@ -640,7 +922,7 @@
 
     function renderDishes() {
       const filtered = getFilteredDishes();
-      elements.dishCount.textContent = `${filtered.length} блюд`;
+      elements.dishCount.textContent = pluralizeItems(filtered.length);
 
       if (filtered.length === 0) {
         elements.emptySubtitle.textContent =
@@ -650,6 +932,16 @@
         setViewState("empty");
         return;
       }
+
+      const placeholderMarkup = `
+        <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200/80 text-gray-300">
+          <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+            <path d="M7 2v20" />
+            <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+          </svg>
+        </div>
+      `;
 
       elements.menuGrid.innerHTML = filtered
         .map((dish) => {
@@ -662,47 +954,33 @@
                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
                 class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
               />
-              <div class="hidden h-full w-full items-center justify-center bg-stone-100 text-stone-300 flex">
-                <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <path d="m21 15-5-5L5 21" />
+              <div class="hidden h-full w-full flex-col items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200/80 text-gray-300 flex">
+                <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                  <path d="M7 2v20" />
+                  <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
                 </svg>
               </div>`
-            : `<div class="flex h-full w-full items-center justify-center bg-stone-100 text-stone-300">
-                <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <path d="m21 15-5-5L5 21" />
-                </svg>
-              </div>`;
+            : placeholderMarkup;
 
           return `
             <article
               data-dish-id="${dish.id}"
-              class="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+              class="theme-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl p-2 shadow-2xs ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <div class="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
+              <div class="relative aspect-square w-full overflow-hidden rounded-xl bg-gray-100">
                 ${imageMarkup}
-                <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700 backdrop-blur-xs">
-                  ${escapeHtml(dish.category)}
-                </span>
               </div>
-              <div class="flex flex-1 flex-col justify-between p-4">
+              <div class="flex flex-1 flex-col justify-between px-1 pb-1 pt-2.5">
                 <div>
-                  <h2 class="text-base font-bold text-stone-900 leading-snug">
+                  <div class="text-base font-extrabold tracking-tight text-gray-900 sm:text-lg">
+                    ${escapeHtml(formatPriceSomoni(dish.price))}
+                  </div>
+                  <h2 class="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug text-gray-700 sm:text-sm">
                     ${escapeHtml(dish.name)}
                   </h2>
-                  ${
-                    dish.description
-                      ? `<p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-stone-500">${escapeHtml(dish.description)}</p>`
-                      : ""
-                  }
                 </div>
-                <div class="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
-                  <span class="text-base font-extrabold tracking-tight text-stone-900">
-                    ${escapeHtml(formatPrice(dish.price))}
-                  </span>
+                <div class="mt-2.5 flex items-center justify-end">
                   ${renderCartControlHtml(dish.id)}
                 </div>
               </div>
@@ -740,6 +1018,7 @@
         state.cafe = data.cafe || null;
         if (state.cafe && state.cafe.name) {
           elements.cafeName.textContent = state.cafe.name;
+          elements.infoModalCafeName.textContent = state.cafe.name;
           document.title = `${state.cafe.name} — Меню`;
         }
         state.dishes = Array.isArray(data.dishes) ? data.dishes : [];
@@ -841,14 +1120,31 @@
       if (event.target === elements.cartModal) closeCartModal();
     });
 
+    elements.menuInfoBtn.addEventListener("click", openCafeInfoModal);
+    elements.cafeInfoClose.addEventListener("click", closeCafeInfoModal);
+    elements.cafeInfoModal.addEventListener("click", (event) => {
+      if (event.target === elements.cafeInfoModal) closeCafeInfoModal();
+    });
+
+    elements.openCategoriesBtn.addEventListener("click", openCategoriesModal);
+    elements.categoriesModalClose.addEventListener("click", closeCategoriesModal);
+    elements.categoriesModal.addEventListener("click", (event) => {
+      if (event.target === elements.categoriesModal) closeCategoriesModal();
+    });
+
     elements.modalClose.addEventListener("click", closeDishModal);
     elements.modal.addEventListener("click", (event) => {
       if (event.target === elements.modal) closeDishModal();
     });
+
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         if (!elements.cartModal.classList.contains("hidden")) {
           closeCartModal();
+        } else if (!elements.cafeInfoModal.classList.contains("hidden")) {
+          closeCafeInfoModal();
+        } else if (!elements.categoriesModal.classList.contains("hidden")) {
+          closeCategoriesModal();
         } else if (!elements.modal.classList.contains("hidden")) {
           closeDishModal();
         }

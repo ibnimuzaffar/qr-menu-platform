@@ -59,6 +59,32 @@ class DishCreate(BaseModel):
         return str(value).strip()
 
 
+class DishUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: str | None = Field(default=None, min_length=1, max_length=100)
+    price: float | None = Field(default=None, ge=0)
+    description: str | None = Field(default=None)
+    image_url: str | None = Field(default=None)
+    is_available: bool | None = Field(default=None)
+
+    @field_validator("name", "category")
+    @classmethod
+    def strip_optional_required_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be empty")
+        return cleaned
+
+    @field_validator("description", "image_url", mode="before")
+    @classmethod
+    def normalize_optional_patch_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return str(value).strip()
+
+
 class DishResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

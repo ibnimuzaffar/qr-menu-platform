@@ -19,6 +19,7 @@ from app.schemas import (
     CafeMenuResponse,
     DishCreate,
     DishResponse,
+    DishUpdate,
     OrderCreate,
     OrderResponse,
     OrderStatusUpdate,
@@ -182,15 +183,10 @@ async def upload_image(
     return UploadResponse(image_url=f"/uploads/{filename}")
 
 
-@app.delete("/dishes/{dish_id}")
-def delete_dish(
-    dish_id: int,
-    current_cafe: Cafe = Depends(get_current_cafe),
-    db: Session = Depends(get_db),
-):
+def _get_cafe_dish(dish_id: int, cafe_id: int, db: Session) -> Dish:
     dish = (
         db.query(Dish)
-        .filter(Dish.id == dish_id, Dish.cafe_id == current_cafe.id)
+        .filter(Dish.id == dish_id, Dish.cafe_id == cafe_id)
         .first()
     )
     if dish is None:
@@ -198,18 +194,56 @@ def delete_dish(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Dish not found",
         )
+    return dish
+
+
+def _cleanup_unused_upload(image_url: str, db: Session) -> None:
+    if not image_url or not image_url.startswith("/uploads/"):
+        return
+    still_used = db.query(Dish).filter(Dish.image_url == image_url).first()
+    if not still_used:
+        file_path = UPLOAD_DIR / Path(image_url).name
+        if file_path.is_file():
+            file_path.unlink(missing_ok=True)
+
+
+@app.patch("/dishes/{dish_id}", response_model=DishResponse)
+def update_dish(
+    dish_id: int,
+    payload: DishUpdate,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    dish = _get_cafe_dish(dish_id, current_cafe.id, db)
+    old_image_url = dish.image_url
+
+    updates = payload.model_dump(exclude_unset=True)
+    for field, value in updates.items():
+        if value is not None:
+            setattr(dish, field, value)
+
+    db.commit()
+    db.refresh(dish)
+
+    if old_image_url != dish.image_url:
+        _cleanup_unused_upload(old_image_url, db)
+
+    return dish
+
+
+@app.delete("/dishes/{dish_id}")
+def delete_dish(
+    dish_id: int,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    dish = _get_cafe_dish(dish_id, current_cafe.id, db)
 
     image_url = dish.image_url
     db.delete(dish)
     db.commit()
 
-    if image_url.startswith("/uploads/"):
-        filename = Path(image_url).name
-        still_used = db.query(Dish).filter(Dish.image_url == image_url).first()
-        if not still_used:
-            file_path = UPLOAD_DIR / filename
-            if file_path.is_file():
-                file_path.unlink(missing_ok=True)
+    _cleanup_unused_upload(image_url, db)
 
     return {"detail": "Dish deleted", "id": dish_id}
 
