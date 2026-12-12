@@ -13,8 +13,9 @@ def _get_database_url() -> str:
     raw_url = os.getenv("DATABASE_URL", "").strip()
     if not raw_url:
         return DEFAULT_SQLITE_URL
-    if raw_url.startswith("postgres://"):
-        return "postgresql://" + raw_url[len("postgres://") :]
+    for prefix in ("postgres://", "postgresql://", "postgresql+psycopg://"):
+        if raw_url.startswith(prefix):
+            return "postgresql+psycopg2://" + raw_url[len(prefix) :]
     return raw_url
 
 

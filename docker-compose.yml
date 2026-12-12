@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qrtaom
+      POSTGRES_PASSWORD: qrtaom_pass
+      POSTGRES_DB: qrtaom_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qrtaom -d qrtaom_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://qrtaom:qrtaom_pass@db:5432/qrtaom_db
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  postgres_data:
