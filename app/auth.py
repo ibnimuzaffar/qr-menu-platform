@@ -13,7 +13,11 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Cafe
 
-SECRET_KEY = os.environ.get("QRTAOM_SECRET_KEY", "qrtaom-dev-secret-change-in-production")
+SECRET_KEY = (
+    os.getenv("SECRET_KEY")
+    or os.getenv("QRTAOM_SECRET_KEY")
+    or "qrtaom-dev-secret-change-in-production"
+)
 TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 days
 PBKDF2_ITERATIONS = 100_000
 

@@ -2,13 +2,13 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: qrtaom
-      POSTGRES_PASSWORD: qrtaom_pass
-      POSTGRES_DB: qrtaom_db
+      POSTGRES_USER: ${POSTGRES_USER:-qrtaom}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qrtaom_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-qrtaom_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U qrtaom -d qrtaom_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qrtaom} -d ${POSTGRES_DB:-qrtaom_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -20,10 +20,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - .env
     environment:
-      DATABASE_URL: postgresql://qrtaom:qrtaom_pass@db:5432/qrtaom_db
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://qrtaom:qrtaom_pass@db:5432/qrtaom_db}
+      SECRET_KEY: ${SECRET_KEY}
     volumes:
       - ./uploads:/app/uploads
 
 volumes:
   postgres_data:
+
