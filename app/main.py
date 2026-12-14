@@ -1,11 +1,13 @@
 import json
 from contextlib import asynccontextmanager
+from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
@@ -42,6 +44,31 @@ CONTENT_TYPE_TO_EXT = {
     "image/avif": ".avif",
 }
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_SIDE = 1200
+WEBP_QUALITY = 82
+
+
+def _optimize_image_to_webp(content: bytes) -> bytes:
+    """Fixes EXIF orientation, caps longest side at 1200px, and encodes as WebP."""
+    try:
+        with Image.open(BytesIO(content)) as raw_img:
+            img = ImageOps.exif_transpose(raw_img)
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                img = img.convert("RGBA")
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+
+            if max(img.size) > MAX_IMAGE_SIDE:
+                img.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), Image.Resampling.LANCZOS)
+
+            output = BytesIO()
+            img.save(output, format="WEBP", quality=WEBP_QUALITY, method=4)
+            return output.getvalue()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or corrupted image file.",
+        ) from exc
 
 
 def _ensure_cafe_theme_column() -> None:
@@ -223,9 +250,10 @@ async def upload_image(
             detail="Image size must not exceed 10 MB.",
         )
 
-    filename = f"{uuid4().hex}{ext}"
+    optimized_bytes = _optimize_image_to_webp(content)
+    filename = f"{uuid4().hex}.webp"
     destination = UPLOAD_DIR / filename
-    destination.write_bytes(content)
+    destination.write_bytes(optimized_bytes)
 
     return UploadResponse(image_url=f"/uploads/{filename}")
 
